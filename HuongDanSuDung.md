@@ -1,0 +1,194 @@
+# Hướng dẫn sử dụng: Giải Rubik 3x3 từng bước
+
+> Bản nháp. Viết theo phiên bản đầu tiên của trang.
+
+Trang web này giúp bạn học giải khối Rubik 3x3 bằng khối 3D trên màn hình. Bạn xem từng nước xoay, tập theo trên khối thật, và có thể kết nối khối Rubik Bluetooth để khối 3D xoay theo tay bạn.
+
+## Mục lục
+
+1. [Mở trang](#1-mở-trang)
+2. [Cầm khối đúng cách](#2-cầm-khối-đúng-cách)
+3. [Làm quen với màn hình](#3-làm-quen-với-màn-hình)
+4. [Xem một công thức](#4-xem-một-công-thức)
+5. [Cách cơ bản: 7 bước](#5-cách-cơ-bản-7-bước)
+6. [CFOP: 4 bước](#6-cfop-4-bước)
+7. [Tập từ khối đã giải](#7-tập-từ-khối-đã-giải)
+8. [Trigger nên học](#8-trigger-nên-học)
+9. [Nhập khối của bạn](#9-nhập-khối-của-bạn)
+10. [Kết nối khối thật qua Bluetooth](#10-kết-nối-khối-thật-qua-bluetooth)
+11. [Khi gặp lỗi](#11-khi-gặp-lỗi)
+
+## 1. Mở trang
+
+Bạn cần:
+
+- **Python** để chạy máy chủ trên máy tính.
+- **Chrome hoặc Edge** nếu muốn kết nối khối Bluetooth.
+
+Mở terminal trong thư mục `rubik-live` rồi chạy:
+
+```powershell
+python -m http.server 8125 --bind 127.0.0.1
+```
+
+Sau đó mở <http://localhost:8125>. Giữ cửa sổ terminal mở trong lúc dùng trang.
+
+Đừng bấm đúp vào `index.html`: phần kết nối khối thật chỉ chạy khi trang được mở qua máy chủ.
+
+## 2. Cầm khối đúng cách
+
+Luôn cầm khối với **tâm vàng ở trên, tâm trắng ở dưới, tâm xanh lá hướng về phía bạn**. Ô giữa của mỗi mặt không bao giờ đổi chỗ, nên hãy nhìn ô giữa để biết đó là mặt nào.
+
+Các công thức dùng ký hiệu sau:
+
+| Ký hiệu | Nghĩa |
+|---|---|
+| `U` `D` `R` `L` `F` `B` | Xoay mặt trên, dưới, phải, trái, trước, sau 90° theo chiều kim đồng hồ, khi nhìn thẳng vào mặt đó |
+| Có dấu `'` (ví dụ `R'`) | Xoay ngược chiều kim đồng hồ |
+| Có số `2` (ví dụ `U2`) | Xoay 180° |
+| `x` `y` `z` | Xoay cả khối trong tay, không xoay riêng mặt nào |
+| `M` | Xoay lớp giữa, nằm giữa mặt trái và mặt phải |
+| `r` `f` (chữ thường) | Xoay hai lớp cùng lúc |
+
+Tab **Ký hiệu** có hình động cho từng ký hiệu. Nếu mới bắt đầu, bạn nên xem tab này trước.
+
+## 3. Làm quen với màn hình
+
+- **Phương pháp:** chọn **Cách cơ bản** hoặc **CFOP** ở đầu trang.
+- **Các tab:** mỗi bước là một tab. **Ký hiệu** và **Khối của bạn** luôn có ở cả hai phương pháp.
+- **Khối 3D:** kéo để xoay góc nhìn. Mũi tên trắng cho biết lớp đang xoay theo hướng nào.
+- **− / +:** thu nhỏ, phóng to.
+- **Nhìn mặt sau / Góc chuẩn:** xem phía sau, hoặc quay về góc nhìn ban đầu.
+
+Trang nhớ phương pháp và tab bạn mở lần trước, trên cùng trình duyệt đó.
+
+## 4. Xem một công thức
+
+1. Chọn tab của bước bạn đang học.
+2. Trong **Chọn tình huống**, bấm tình huống giống khối của bạn.
+3. Bấm **▶ Phát** để xem cả công thức, hoặc **Tới ›** để xem từng nước.
+
+| Nút | Phím tắt | Tác dụng |
+|---|---|---|
+| ▶ Phát / ❚❚ Dừng | Phím cách | Chạy hoặc dừng |
+| Tới › | → | Tới một nước |
+| ‹ Lùi | ← | Lùi một nước |
+| ⟲ Về đầu | Home | Quay lại đầu tình huống |
+
+Chọn tốc độ **Chậm**, **Vừa** hoặc **Nhanh** bên cạnh các nút.
+
+Ở nhiều bước, các mảnh chưa cần để ý được tô xám. Bỏ chọn **Tô xám các mảnh chưa cần để ý ở bước này** nếu bạn muốn thấy đủ màu.
+
+## 5. Cách cơ bản: 7 bước
+
+Dành cho người mới. Làm lần lượt từ bước 1 đến bước 7.
+
+| Bước | Tab | Mục tiêu |
+|---|---|---|
+| 1 | Dấu cộng trắng | Đưa 4 cạnh trắng xuống đáy, khớp màu với các tâm bên cạnh |
+| 2 | Góc trắng | Hoàn thành tầng dưới |
+| 3 | Tầng giữa | Đưa 4 cạnh không có màu vàng vào tầng giữa |
+| 4 | Dấu cộng vàng | Tạo dấu cộng vàng ở mặt trên |
+| 5 | Góc đúng chỗ | Đưa 4 góc tầng trên về đúng vị trí |
+| 6 | Mặt vàng | Xoay các góc để mặt trên vàng hết |
+| 7 | Cạnh vàng | Đặt 4 cạnh cuối cùng, giải xong khối |
+
+Ở bước 6, hai tầng đã xong sẽ trông như bị phá giữa chừng. Đó là bình thường: cứ làm tiếp tới góc cuối, chúng sẽ tự về đúng chỗ.
+
+## 6. CFOP: 4 bước
+
+Dành cho người đã giải được bằng cách cơ bản và muốn giải nhanh hơn.
+
+| Bước | Mục tiêu | Số trường hợp | Nên học trước |
+|---|---|---|---|
+| 1 Cross | Dấu cộng trắng, làm thẳng ở đáy | Làm bằng mắt | |
+| 2 F2L | Hai tầng dưới, ghép từng cặp góc và cạnh | 41 | 4 |
+| 3 OLL | Vàng cả mặt trên | 57 | 9 |
+| 4 PLL | Đưa các mảnh tầng trên về đúng chỗ | 21 | 6 |
+
+**Hai nhóm công thức**
+
+- **Cơ bản:** nên học trước. Chỉ với nhóm này, bạn đã giải được mọi trường hợp của bước đó.
+- **Nâng cao:** học thêm để giải nhanh hơn. Dòng màu cam trên thẻ cho biết cách thay bằng công thức cơ bản.
+
+Với trường hợp nâng cao, chọn **Công thức riêng** để xem công thức của chính nó, hoặc **Ghép từ nhóm cơ bản** để xem cách thay.
+
+**Cách đọc ảnh**
+
+- **F2L:** ảnh 3D. Các mảnh có màu ở tầng trên và trong khe trước-phải là cặp cần ghép.
+- **OLL:** tầng trên nhìn từ trên xuống, cạnh dưới của ảnh là mặt trước. Vạch vàng bên ngoài là ô vàng đang quay sang bên.
+- **PLL:** cũng nhìn từ trên xuống. Mũi tên đen là góc, mũi tên xanh dương là cạnh.
+
+## 7. Tập từ khối đã giải
+
+Bạn có thể tập từng công thức F2L, OLL và PLL trên khối thật mà không cần chờ gặp đúng trường hợp đó.
+
+1. Cầm khối đã giải, vàng ở trên, xanh lá ở trước.
+2. Chọn một trường hợp, rồi chọn **Tập từ khối đã giải**.
+3. Bấm **▶ Phát** và làm theo phần **1 · Chuẩn bị**. Khối 3D sẽ tự dừng khi xong phần này.
+4. So khối của bạn với khối 3D, không cần để ý ô xám.
+5. Bấm **▶ Phát** và làm theo phần **2 · Luyện công thức**.
+
+Kết quả đúng sau khi tập:
+
+- **F2L:** hai tầng dưới hoàn chỉnh, tầng trên có thể lộn xộn.
+- **OLL:** mặt trên vàng hết, màu bên hông có thể chưa khớp.
+- **PLL:** khối trở về đã giải.
+
+Với F2L và OLL, bạn tập tiếp được luôn từ bước chuẩn bị, không cần giải lại cả khối. Chọn **Chỉ công thức** để trở về chế độ thường.
+
+## 8. Trigger nên học
+
+Trigger là một chuỗi ngắn, thường 3 đến 4 nước, mà tay bạn học thuộc như một động tác. Bấm **nút tròn màu tím có hình tia sét** ở đầu trang để xem bảng trigger.
+
+Hai trigger dùng nhiều nhất trong cách cơ bản:
+
+| Trigger | Các nước |
+|---|---|
+| Sexy | `R U R' U'` |
+| Sexy trái | `F' U' F U` |
+
+Trong các công thức F2L, OLL và PLL, mỗi trigger được tô đúng màu của nó trong bảng. Chữ **(r)** sau tên nghĩa là cùng trigger đó nhưng xoay hai lớp bên phải.
+
+## 9. Nhập khối của bạn
+
+Tab **Khối của bạn** cho phép bạn tô khối 3D giống khối đang cầm.
+
+1. Nếu màu khối của bạn khác màu trên trang, bấm **đổi màu** để chỉnh.
+2. Chọn một màu, rồi bấm từng ô trên sơ đồ để tô. Ô giữa có dấu chấm và không đổi được.
+3. Bấm **Kiểm tra khối**. Nếu có ô tô sai, trang sẽ cho biết lỗi.
+4. Dùng các nút dưới khối 3D để xoay. **↶ Hoàn tác** lùi lại lần bấm vừa rồi, **Xáo trộn** trộn khối ngẫu nhiên.
+
+Các nút khác: **Xoá để tô lại**, **Khối đã giải** và **Màu chuẩn**.
+
+Trang chỉ kiểm tra khối và cho bạn xoay thử, chưa tự tìm lời giải cho khối bạn đã tô.
+
+## 10. Kết nối khối thật qua Bluetooth
+
+Trang hiện hỗ trợ khối thông minh **Xiaomi/Giiker**. Khối GAN chưa được hỗ trợ.
+
+1. Mở trang bằng Chrome hoặc Edge và bật Bluetooth trên máy tính.
+2. Tắt Bluetooth trên điện thoại, để điện thoại không giữ kết nối với khối.
+3. Xoay khối vài nước để khối không ngủ.
+4. Bấm **Kết nối khối thật**, rồi chọn khối trong cửa sổ của trình duyệt.
+5. Khi trang báo **Đã kết nối**, hãy xoay khối thật: khối 3D sẽ xoay theo.
+
+**Nếu màu trên khối 3D không giống khối thật**, chọn một trong hai cách:
+
+- Giải xong khối rồi bấm **Khối của tôi đã giải xong**.
+- Tô màu theo khối thật rồi bấm **Kiểm tra khối**.
+
+Khi đang kết nối, các nút xoay từng mặt trên màn hình bị khoá để khối 3D luôn khớp với khối thật. Bạn vẫn dùng được các nút xoay cả khối. Khối 3D chỉ xoay theo khối thật trong tab **Khối của bạn**.
+
+## 11. Khi gặp lỗi
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| Trang không mở được | Kiểm tra cửa sổ terminal còn chạy lệnh `python` không, rồi tải lại trang |
+| Báo trình duyệt không hỗ trợ Bluetooth | Mở trang bằng Chrome hoặc Edge |
+| Không thấy khối trong danh sách | Xoay khối để đánh thức, tắt Bluetooth trên điện thoại, rồi bấm **Hiện mọi thiết bị** |
+| Khối bị ngắt kết nối | Khối có thể đang ngủ. Xoay khối rồi bấm **Kết nối lại** |
+| Màu trên màn hình không khớp | Đồng bộ lại như ở [mục 10](#10-kết-nối-khối-thật-qua-bluetooth) |
+| Xoay một mặt mà màn hình không đổi, hoặc xoay sai hướng | Thử xoay riêng mặt đó 4 lần. Nếu chỉ một mặt bị, cảm biến của khối có thể hỏng |
+
+Để xem khối đang gửi gì, mở mục **Chẩn đoán (diagnostic)** trong tab **Khối của bạn** rồi xoay khối. Bấm **Chép nhật ký** để chép lại nội dung.
