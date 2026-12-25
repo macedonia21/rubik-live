@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 
 const page = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 const code = page.slice(page.indexOf('/* ---------- Cube model (stickers)'), page.indexOf('/* ---------- Mask ---------- */'));
-const { STEPS, BEGINNER, CFOP, PLL, OLL, F2L, splitTriggers, topMap, solved, apply, inv } = new Function('localStorage',
-  code + ';return {STEPS,BEGINNER,CFOP,PLL,OLL,F2L,splitTriggers,topMap,solved,apply,inv}')({ getItem: () => null });
+const { STEPS, BEGINNER, CFOP, PLL, OLL, F2L, splitTriggers, topMap, solved, apply, inv, moves } = new Function('localStorage',
+  code + ';return {STEPS,BEGINNER,CFOP,PLL,OLL,F2L,splitTriggers,topMap,solved,apply,inv,moves}')({ getItem: () => null });
 
 const centre = (s, n) => s.find(t => t.p.join() === n.join()).c;
 const right = (s, f) => s.filter(f).every(t => t.c === centre(s, t.n));
@@ -15,7 +15,8 @@ const layer1 = s => right(s, t => t.p[1] === -1);
 const layers2 = s => right(s, t => t.p[1] <= 0);
 const yellowCross = s => layers2(s) && s.filter(t => t.n[1] === 1 && t.p.includes(0)).every(t => t.c === 'Y');
 const yellowFace = s => layers2(s) && s.filter(t => t.n[1] === 1).every(t => t.c === 'Y');
-const placed = s => yellowCross(s) && [[1, 1], [1, -1], [-1, 1], [-1, -1]].every(([x, z]) => {
+const edgesPlaced = s => yellowCross(s) && right(s, t => t.p[1] < 1 || t.p.includes(0));
+const placed = s => edgesPlaced(s) && [[1, 1], [1, -1], [-1, 1], [-1, -1]].every(([x, z]) => {
   const has = s.filter(t => t.p.join() === [x, 1, z].join()).map(t => t.c).sort().join();
   return has === [centre(s, [x, 0, 0]), centre(s, [0, 1, 0]), centre(s, [0, 0, z])].sort().join();
 });
@@ -32,8 +33,11 @@ function check(step, goals, stage, c) {
 }
 
 test('beginner examples', () => {
-  const goals = [cross, layer1, layers2, yellowCross, placed, s => placed(s) && yellowFace(s), done];
+  const goals = [cross, layer1, layers2, yellowCross, edgesPlaced, placed, done];
   BEGINNER.forEach((step, i) => step.cases.forEach(c => check(step, goals, i, c)));
+});
+test('beginner steps turn single faces only: no whole-cube, middle-layer or wide moves', () => {
+  for (const step of BEGINNER) for (const c of step.cases) for (const m of moves(sequence(c))) assert.match(m, /^[UDLRFB]['2]?$/, `${step.id} "${c.name}"`);
 });
 test('CFOP examples', () => {
   const goals = [cross, layers2, yellowFace, done];

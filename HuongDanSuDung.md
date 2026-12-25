@@ -50,6 +50,8 @@ Các công thức dùng ký hiệu sau:
 | `M` | Xoay lớp giữa, nằm giữa mặt trái và mặt phải |
 | `r` `f` (chữ thường) | Xoay hai lớp cùng lúc |
 
+Cách cơ bản chỉ xoay từng mặt (`U` `D` `R` `L` `F` `B`). Các ký hiệu `x`, `y`, `z`, `M`, `r`, `f` không dùng trong 7 bước đó; một số công thức CFOP mới cần đến.
+
 Tab **Ký hiệu** có hình động cho từng ký hiệu. Nếu mới bắt đầu, bạn nên xem tab này trước.
 
 ## 3. Làm quen với màn hình
@@ -90,11 +92,11 @@ Dành cho người mới. Làm lần lượt từ bước 1 đến bước 7.
 | 2 | Góc trắng | Hoàn thành tầng dưới |
 | 3 | Tầng giữa | Đưa 4 cạnh không có màu vàng vào tầng giữa |
 | 4 | Dấu cộng vàng | Tạo dấu cộng vàng ở mặt trên |
-| 5 | Góc đúng chỗ | Đưa 4 góc tầng trên về đúng vị trí |
-| 6 | Mặt vàng | Xoay các góc để mặt trên vàng hết |
-| 7 | Cạnh vàng | Đặt 4 cạnh cuối cùng, giải xong khối |
+| 5 | Cạnh vàng | Đưa 4 cạnh vàng về đúng chỗ, khớp màu với các tâm bên cạnh |
+| 6 | Góc đúng chỗ | Đưa 4 góc tầng trên về đúng vị trí |
+| 7 | Xoay góc vàng | Xoay các góc cho vàng quay lên, giải xong khối |
 
-Ở bước 6, hai tầng đã xong sẽ trông như bị phá giữa chừng. Đó là bình thường: cứ làm tiếp tới góc cuối, chúng sẽ tự về đúng chỗ.
+Ở bước 7, giữ vàng ở trên và chỉ dùng `R' D' R D` cùng `U`. Hai tầng đã xong sẽ trông như bị phá giữa chừng. Đó là bình thường: cứ làm tiếp tới góc cuối, chúng sẽ tự về đúng chỗ.
 
 ## 6. CFOP: 4 bước
 
@@ -142,12 +144,14 @@ Với F2L và OLL, bạn tập tiếp được luôn từ bước chuẩn bị, 
 
 Trigger là một chuỗi ngắn, thường 3 đến 4 nước, mà tay bạn học thuộc như một động tác. Bấm **nút tròn màu tím có hình tia sét** ở đầu trang để xem bảng trigger.
 
-Hai trigger dùng nhiều nhất trong cách cơ bản:
+Bốn trigger dùng trong cách cơ bản:
 
 | Trigger | Các nước |
 |---|---|
 | Sexy | `R U R' U'` |
 | Sexy trái | `F' U' F U` |
+| Sune (bước 5, thêm `U` ở cuối) | `R U R' U R U2 R'` |
+| Sexy dưới (chỉ ở bước 7) | `R' D' R D` |
 
 Trong các công thức F2L, OLL và PLL, mỗi trigger được tô đúng màu của nó trong bảng. Chữ **(r)** sau tên nghĩa là cùng trigger đó nhưng xoay hai lớp bên phải.
 

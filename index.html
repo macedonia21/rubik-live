@@ -254,7 +254,7 @@ function rot(v,ax,q){let[x,y,z]=v;q=((q%4)+4)%4;for(let i=0;i<q;i++){if(ax===0)[
 function solved(){const s=[];for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){const p=[x,y,z];if(!x&&!y&&!z)continue;for(const f in FN){const n=FN[f];if(p[0]*n[0]+p[1]*n[1]+p[2]*n[2]===1)s.push({p:[...p],n:[...n],c:COL[f],h:[...p]})}}return s}
 const toks=str=>str.trim().split(/\s+/).filter(Boolean);
 /* Triggers written as one token in a formula. cls: keycap colour */
-const TRIGGER={Sexy:{name:'Sexy',moves:"R U R' U'",cls:'p'},SexyT:{name:'Sexy trái',moves:"F' U' F U",cls:'t'}};
+const TRIGGER={Sexy:{name:'Sexy',moves:"R U R' U'",cls:'p'},SexyT:{name:'Sexy trái',moves:"F' U' F U",cls:'t'},SexyD:{name:'Sexy dưới',moves:"R' D' R D",cls:'p'}};
 /* Triggers coloured inside the CFOP formulas, and the rows of the trigger table.
    wide: the same trigger turning two layers. f2l: only marked in F2L, where it really puts a pair in its slot. */
 const TRIGGERS=[
@@ -290,25 +290,25 @@ const apply=(s,seq)=>{for(const m of moves(seq))turn(s,m);return s};
 const HOMEC={};{const b={};for(const t of solved())(b[t.p.join()]=b[t.p.join()]||[]).push(t.c);for(const k in b)if(b[k].length>1)HOMEC[k]=b[k].sort().join('')}
 
 /* ---------- Lessons ---------- */
-const A="F Sexy F'",S="R U R' U R U2 R'",UA="R U' R U R U R U' R' U' R2";
-const NK="U R U' L' U R' U' L",E7="Sexy Sexy U Sexy Sexy U SexyT SexyT U' SexyT SexyT U'";
-const twistSeq=c=>"z2 "+c.map(n=>Array(n).fill('Sexy').join(' ')+' D').join(' ')+" z2";
-function counts5(setup){const s=apply(solved(),setup+' z2');const at=()=>s.find(t=>t.p.join()==='1,-1,1'&&t.n.join()==='0,-1,0').c;const out=[];
-  for(let k=0;k<4;k++){let n=0;while(at()!=='Y'&&n<6){apply(s,'Sexy');n++}out.push(n);apply(s,'D')}return out}
+const A="F Sexy F'",S="R U R' U R U2 R'";
+const ED=S+" U",NK="U R U' L' U R' U' L";
+const twistSeq=c=>c.map(n=>Array(n).fill('SexyD').join(' ')+' U').join(' ');
+function twistCounts(setup){const s=apply(solved(),setup);const at=()=>s.find(t=>t.p.join()==='1,1,1'&&t.n.join()==='0,1,0').c;const out=[];
+  for(let k=0;k<4;k++){let n=0;while(at()!=='Y'&&n<6){apply(s,'SexyD');n++}out.push(n);apply(s,'U')}return out}
 const Y13="F R U R' U' F' U R U R' U R U2 R'",Y5="R' F R' B2 R F' R' B2 R2 U R U' R U R U R U' R' U' R2";
-function build5(counts,first){
-  const segs=[["z2","Lật cả khối: mặt vàng xuống dưới, trắng lên trên. Từ đây chỉ nhìn góc ở dưới – trước – phải."]];
+function buildTwist(counts){
+  const segs=[];let started=false;
   counts.forEach((n,i)=>{
-    if(n)segs.push([Array(n).fill('Sexy').join(' '),`Góc dưới-trước-phải chưa có vàng ở dưới → lặp Sexy cho tới khi ô vàng quay xuống (lần này ${n} lần).${i===0?' Hai tầng trên trông như bị phá — cứ làm tiếp, cuối cùng chúng tự về.':''}`]);
-    const skip=n?'':'Góc dưới-trước-phải đã có vàng ở dưới → bỏ qua. ';
-    segs.push(["D",skip+(i<3?"Chỉ xoay mặt dưới (D), không xoay cả khối, để đưa góc tiếp theo vào vị trí dưới-trước-phải.":"Xoay D lần cuối cho khớp màu. Hai tầng trên đã tự về đúng chỗ.")]);
+    if(n)segs.push([Array(n).fill('SexyD').join(' '),`Góc trên-trước-phải chưa có vàng ở trên → lặp Sexy dưới cho tới khi ô vàng quay lên (lần này ${n} lần).${started?'':' Hai tầng dưới trông như bị phá — cứ làm tiếp, cuối cùng chúng tự về.'}`]);
+    if(n)started=true;
+    const skip=n?'':'Góc trên-trước-phải đã có vàng ở trên → bỏ qua. ';
+    segs.push(["U",skip+(i<3?"Chỉ xoay mặt trên (U) để đưa góc tiếp theo vào vị trí trên-trước-phải, giữ nguyên cách cầm khối.":"Xoay U lần cuối cho khớp màu. Hai tầng dưới đã tự về đúng chỗ — khối Rubik đã giải xong!")]);
   });
-  segs.push(["z2","Lật khối lại: vàng lên trên. Mặt vàng đã đủ."]);
   return segs;
 }
-const nota=[["R","Mặt phải, theo chiều kim đồng hồ (nhìn từ bên phải): mặt trước đi lên."],["R'","Mặt phải, ngược chiều: mặt trước đi xuống."],["L","Mặt trái, theo chiều kim đồng hồ (nhìn từ bên trái): mặt trước đi xuống."],["L'","Mặt trái, ngược chiều."],["U","Mặt trên, theo chiều kim đồng hồ: mặt trước chạy sang trái."],["U'","Mặt trên, ngược chiều: mặt trước chạy sang phải."],["D","Mặt dưới, theo chiều kim đồng hồ (nhìn từ dưới): mặt trước chạy sang phải."],["D'","Mặt dưới, ngược chiều."],["F","Mặt trước, theo chiều kim đồng hồ: mặt trên chạy sang phải."],["F'","Mặt trước, ngược chiều."],["B","Mặt sau, theo chiều kim đồng hồ khi nhìn từ phía sau."],["B'","Mặt sau, ngược chiều."],["U2","Số 2 nghĩa là xoay 180°."],["Sexy","R U R' U' — bốn nước liền một nhịp."],["SexyT","F' U' F U — bốn nước liền một nhịp."],["y","Xoay cả khối theo chiều của U: mặt trước chạy sang trái."],["y'","Xoay cả khối ngược lại: mặt trái ra phía trước."],["z2","Lật ngược cả khối: vàng xuống dưới, trắng lên trên."],["x","Xoay cả khối theo chiều của R: mặt trước đi lên trên."],["x'","Xoay cả khối ngược lại: mặt trước đi xuống dưới."],["M","Lớp giữa, nằm giữa L và R, xoay cùng chiều với L: mặt trước đi xuống."],["M'","Lớp giữa, ngược chiều: mặt trước đi lên."],["M2","Lớp giữa xoay 180°."],["r","Chữ thường: xoay hai lớp cùng lúc. r là mặt phải và lớp giữa, cùng chiều với R."],["r'","Hai lớp bên phải, ngược chiều."],["f","Mặt trước và lớp ngay sau nó, cùng chiều với F."],["f'","Hai lớp phía trước, ngược chiều."]];
+const nota=[["R","Mặt phải, theo chiều kim đồng hồ (nhìn từ bên phải): mặt trước đi lên."],["R'","Mặt phải, ngược chiều: mặt trước đi xuống."],["L","Mặt trái, theo chiều kim đồng hồ (nhìn từ bên trái): mặt trước đi xuống."],["L'","Mặt trái, ngược chiều."],["U","Mặt trên, theo chiều kim đồng hồ: mặt trước chạy sang trái."],["U'","Mặt trên, ngược chiều: mặt trước chạy sang phải."],["D","Mặt dưới, theo chiều kim đồng hồ (nhìn từ dưới): mặt trước chạy sang phải."],["D'","Mặt dưới, ngược chiều."],["F","Mặt trước, theo chiều kim đồng hồ: mặt trên chạy sang phải."],["F'","Mặt trước, ngược chiều."],["B","Mặt sau, theo chiều kim đồng hồ khi nhìn từ phía sau."],["B'","Mặt sau, ngược chiều."],["U2","Số 2 nghĩa là xoay 180°."],["Sexy","R U R' U' — bốn nước liền một nhịp."],["SexyT","F' U' F U — bốn nước liền một nhịp."],["SexyD","R' D' R D — bốn nước liền một nhịp. Dùng ở Bước 7."],["y","Xoay cả khối theo chiều của U: mặt trước chạy sang trái."],["y'","Xoay cả khối ngược lại: mặt trái ra phía trước."],["z2","Lật ngược cả khối: vàng xuống dưới, trắng lên trên."],["x","Xoay cả khối theo chiều của R: mặt trước đi lên trên."],["x'","Xoay cả khối ngược lại: mặt trước đi xuống dưới."],["M","Lớp giữa, nằm giữa L và R, xoay cùng chiều với L: mặt trước đi xuống."],["M'","Lớp giữa, ngược chiều: mặt trước đi lên."],["M2","Lớp giữa xoay 180°."],["r","Chữ thường: xoay hai lớp cùng lúc. r là mặt phải và lớp giữa, cùng chiều với R."],["r'","Hai lớp bên phải, ngược chiều."],["f","Mặt trước và lớp ngay sau nó, cùng chiều với F."],["f'","Hai lớp phía trước, ngược chiều."]];
 const NOTATION={id:'n',tab:'Ký hiệu',title:'Ký hiệu xoay',goal:"Mỗi chữ cái là một mặt. Chữ đứng một mình là xoay 90° theo chiều kim đồng hồ khi nhìn thẳng vào mặt đó; có dấu ' là ngược chiều; có số 2 là xoay 180°.",
- how:['Chọn một ký hiệu rồi bấm Phát để xem mặt đó xoay thế nào.','Phần lớn công thức cơ bản ghép từ hai trigger: Sexy (R U R\' U\') và Sexy trái (F\' U\' F U). Bước 4 cần thêm F và F\', Bước 5 cần thêm L và L\'.','y, y\', z2, x, x\' là xoay cả khối trong tay, không phải xoay một mặt.','M là lớp giữa; r, f viết thường là xoay hai lớp cùng lúc. Chỉ CFOP dùng các ký hiệu này.'],
+ how:['Chọn một ký hiệu rồi bấm Phát để xem mặt đó xoay thế nào.','Phần lớn công thức cơ bản ghép từ hai trigger: Sexy (R U R\' U\') và Sexy trái (F\' U\' F U). Bước 3 và Bước 6 cần thêm L và L\', Bước 4 cần thêm F và F\', Bước 5 dùng Sune rồi U (R U R\' U R U2 R\' U), Bước 7 dùng Sexy dưới (R\' D\' R D).','Cách cơ bản chỉ xoay từng mặt: U, D, L, R, F, B.','Các ký hiệu còn lại không dùng trong 7 bước cơ bản: x, y, z là xoay cả khối trong tay; M là lớp giữa; r, f viết thường là xoay hai lớp cùng lúc.'],
  demo:true,Y:'',mask:0,
  cases:[...nota.map(([m,t])=>({name:TRIGGER[m]?TRIGGER[m].name:m,segs:[[m,t]]})),{name:"Sexy × 6",segs:Array.from({length:6},(_,i)=>['Sexy',i<5?`Sexy, lần ${i+1}.`:'Lần 6: khối trở lại y như lúc đầu!'])}],
  tip:'Mẹo: nhìn thẳng vào mặt cần xoay — “theo chiều kim đồng hồ” là theo chiều kim đồng hồ từ góc nhìn đó.'};
@@ -328,19 +328,19 @@ const BEGINNER=[
  {name:'Lệch: chỉ 1 cạnh khớp',segs:[["D","Chỉ cạnh trước khớp màu. Xoay D cho tới khi có 2 cạnh khớp: giờ mặt sau và mặt trái đã khớp, còn mặt trước và mặt phải đổi chỗ (kề nhau)."],["F2 U' R2 U F2","Sửa 2 cạnh kề nhau: đưa từng cạnh lên, xoay U về đúng tâm, rồi đưa xuống."]]}],
  tip:'Bước này làm bằng mắt, không cần công thức. Cách sửa lệch chỉ là: đưa cạnh sai lên mặt trên (X2), xoay U tới đúng tâm, rồi đưa xuống lại (X2). Mảnh xám là mảnh chưa cần để ý.'},
 {id:'2',num:2,tab:'Góc trắng',title:'Bước 2 · Hoàn thành mặt trắng',goal:'Đưa 4 góc trắng vào đúng chỗ ở tầng dưới. Xong bước này tầng 1 hoàn chỉnh.',
- how:['Mặt trắng nằm dưới. Tìm một góc có màu trắng ở tầng trên.','Xoay U để góc đó nằm ngay trên vị trí đúng của nó, và đặt vị trí đó ở góc trước-phải.','Lặp Sexy cho tới khi góc vào chỗ, màu trắng quay xuống: 1, 3 hoặc 5 lần.'],
+ how:['Mặt trắng nằm dưới. Tìm một góc có màu trắng ở tầng trên.','Xoay U để góc đó nằm ngay trên vị trí đúng của nó, và đặt vị trí đó ở góc trước-phải.','Nhìn màu trắng của góc: quay sang phải → 1 lần Sexy; quay ra trước → 1 lần Sexy trái; quay lên trên → 3 lần Sexy.'],
  Y:Y13,mask:2,cases:[
  {name:'Trắng quay sang phải',segs:[["Sexy","Góc trắng–xanh lá–cam ở trên khe trước-phải, màu trắng quay sang phải → chỉ 1 lần Sexy."]]},
  {name:'Trắng quay lên trên',segs:[["Sexy","Màu trắng quay lên trên → 3 lần. Lần 1."],["Sexy","Lần 2."],["Sexy","Lần 3 — góc vào chỗ."]]},
- {name:'Trắng quay ra trước',segs:[["Sexy","Màu trắng quay ra trước → 5 lần. Lần 1."],["Sexy","Lần 2."],["Sexy","Lần 3."],["Sexy","Lần 4."],["Sexy","Lần 5 — góc vào chỗ."]]}],
+ {name:'Trắng quay ra trước',segs:[["SexyT","Màu trắng quay ra trước → chỉ 1 lần Sexy trái."]]}],
  tip:'Góc trắng nằm sai ở tầng dưới: làm Sexy một lần để đẩy nó lên tầng trên, rồi giải như bình thường.'},
 {id:'3',num:3,tab:'Tầng giữa',title:'Bước 3 · Tầng giữa',goal:'Đưa 4 cạnh không có màu vàng vào tầng giữa.',
- how:['Tìm một cạnh ở tầng trên không có màu vàng. Xoay U để màu mặt trước của cạnh trùng tâm mặt trước (chữ T ngược).','Màu ở trên của cạnh trùng tâm bên phải → U · Sexy · Sexy trái.','Cần vào khe bên trái → xoay cả khối y\' để khe đó thành khe trước-phải, rồi U\' · Sexy trái · Sexy, xong xoay lại y.','Trên tầng trên cạnh nào cũng có vàng mà tầng giữa chưa xong → có cạnh kẹt sai khe. Đặt khe đó ở trước-phải, làm U · Sexy · Sexy trái một lần để đẩy nó lên.'],
+ how:['Tìm một cạnh ở tầng trên không có màu vàng. Xoay U để màu mặt trước của cạnh trùng tâm mặt trước (chữ T ngược).','Màu ở trên của cạnh trùng tâm bên phải → U · Sexy · Sexy trái.','Màu ở trên của cạnh trùng tâm bên trái → làm soi gương: U\' · L\' U\' L U · F U F\' U\'.','Trên tầng trên cạnh nào cũng có vàng mà tầng giữa chưa xong → có cạnh kẹt sai khe. Đặt khe đó ở trước-phải, làm U · Sexy · Sexy trái một lần để đẩy nó lên.'],
  Y:Y13,mask:3,cases:[
  {name:'Sang phải',segs:[["U","Cạnh xanh lá–cam: mặt trước khớp tâm xanh lá, màu cam ở trên → vào khe phải. Xoay U trước."],["Sexy","Sexy: kéo khe trước-phải lên."],["SexyT","Sexy trái: ghép cạnh với góc và đưa cả cặp vào khe. Xong!"]]},
- {name:'Sang trái',segs:[["y'","Cạnh xanh lá–đỏ cần vào khe trước-trái. Xoay cả khối (y') để khe đó thành khe trước-phải."],["U'","Giờ cạnh nằm ở mặt trên bên phải. Xoay U'."],["SexyT","Sexy trái."],["Sexy","Sexy — cạnh đã vào khe."],["y","Xoay cả khối về như cũ."]]},
+ {name:'Sang trái',segs:[["U'","Cạnh xanh lá–đỏ: mặt trước khớp tâm xanh lá, màu đỏ ở trên → vào khe trái. Xoay U' trước."],["L' U' L U","Giống Sexy trái nhưng làm ở mặt trái: kéo khe trước-trái lên."],["F U F' U'","Giống Sexy nhưng làm ở mặt trước: ghép cạnh với góc và đưa cả cặp vào khe. Xong!"]]},
  {name:'Cạnh vào khe nhưng bị ngược',segs:[["U Sexy SexyT","Cạnh xanh lá–cam nằm trong khe nhưng bị lật ngược. Làm U · Sexy · Sexy trái một lần để đẩy nó lên tầng trên."],["U","Xoay U để nó thành chữ T ngược ở mặt trước."],["U Sexy SexyT","Màu cam ở trên → U · Sexy · Sexy trái. Lần này vào đúng."]]},
- {name:'Cạnh kẹt sai khe',segs:[["U Sexy SexyT","Cạnh nào ở tầng trên cũng có vàng, còn cạnh xanh lá–đỏ kẹt ở khe trước-phải (sai chỗ). Làm U · Sexy · Sexy trái một lần để đẩy nó lên."],["U","Xoay U để cạnh xanh lá–đỏ thành chữ T ngược ở mặt trước."],["y' U' SexyT Sexy y","Màu đỏ ở trên → vào khe trái. Nó đẩy cạnh xanh lá–cam lên tầng trên."],["U'","Xoay U để cạnh xanh lá–cam thành chữ T ngược."],["U Sexy SexyT","Màu cam ở trên → vào khe phải. Cả hai cạnh đã đúng chỗ."]]}],
+ {name:'Cạnh kẹt sai khe',segs:[["U Sexy SexyT","Cạnh nào ở tầng trên cũng có vàng, còn cạnh xanh lá–đỏ kẹt ở khe trước-phải (sai chỗ). Làm U · Sexy · Sexy trái một lần để đẩy nó lên."],["U","Xoay U để cạnh xanh lá–đỏ thành chữ T ngược ở mặt trước."],["U' L' U' L U F U F' U'","Màu đỏ ở trên → vào khe trái. Nó đẩy cạnh xanh lá–cam lên tầng trên."],["U'","Xoay U để cạnh xanh lá–cam thành chữ T ngược."],["U Sexy SexyT","Màu cam ở trên → vào khe phải. Cả hai cạnh đã đúng chỗ."]]}],
  tip:'Đừng lấy cạnh có màu vàng — cạnh đó thuộc về tầng trên.'},
 {id:'4',num:4,tab:'Dấu cộng vàng',title:'Bước 4 · Dấu cộng vàng',goal:'Tạo dấu cộng vàng ở mặt trên. Chỉ cần để ý các ô vàng.',
  how:["Công thức: F · Sexy · F' (Sexy kẹp giữa F và F').",'Chỉ có chấm → làm 1 lần, ra chữ L.','Chữ L → xoay U để L nằm ở góc sau-trái, làm 1 lần, ra đường ngang.','Đường ngang → để nằm ngang, làm 1 lần, ra dấu cộng.'],
@@ -349,26 +349,26 @@ const BEGINNER=[
  {name:'Chữ L',segs:[[A,"Chữ L ở góc sau-trái → F · Sexy · F', ra đường ngang."],[A,"Đường ngang → làm lần nữa, ra dấu cộng."]]},
  {name:'Đường ngang',segs:[[A,"Đường vàng nằm ngang → F · Sexy · F' một lần là có dấu cộng."]]}],
  tip:'Chỉ dùng Sexy và Sexy trái cũng làm được bước này, nhưng chuỗi dài 10 nhịp; F · Sexy · F\' gọn hơn nhiều.'},
-{id:'5',num:5,tab:'Góc đúng chỗ',title:'Bước 5 · Đặt góc đúng chỗ',goal:'Đưa 4 góc tầng trên về đúng vị trí. Chưa cần vàng quay lên — chỉ cần đúng chỗ.',
- how:['“Góc đúng chỗ” = 3 màu của góc trùng với 3 tâm xung quanh nó (góc có thể đang bị xoay lệch, không sao).','Xoay U cho tới khi có đúng 1 góc đúng chỗ (hoặc cả 4 — vậy là xong).','Cầm khối cho góc đúng chỗ đó ở trên-trước-phải, làm: U · R · U\' · L\' · U · R\' · U\' · L. Chưa xong thì làm thêm 1 lần.','Không tìm được góc nào: làm công thức 1 lần từ đâu cũng được, rồi tìm lại.'],
- Y:UA+' '+inv(twistSeq([2,4,0,0])),mask:6,cases:[
+{id:'5',num:5,tab:'Cạnh vàng',title:'Bước 5 · Đặt 4 cạnh vàng',goal:'Đưa 4 cạnh của dấu cộng vàng về đúng chỗ: màu bên hông của mỗi cạnh trùng tâm mặt bên. Chưa cần để ý các góc.',
+ how:['Xoay U cho tới khi có ít nhất 2 cạnh khớp màu với tâm mặt bên. Cả 4 cạnh khớp thì xong bước này.','2 cạnh khớp nằm kề nhau → xoay U để đưa chúng ra phía sau và bên phải, rồi làm: R · U · R\' · U · R · U2 · R\' · U (Sune, thêm U).','2 cạnh khớp nằm đối diện → làm công thức 1 lần từ đâu cũng được, rồi tìm lại 2 cạnh kề nhau.','Cuối cùng xoay U cho cả 4 cạnh khớp tâm.'],
+ Y:inv(NK+' '+twistSeq([2,4,0,0])),mask:5,cases:[
+ {name:'2 cạnh khớp ở sau và phải',segs:[[ED,"Cạnh sau và cạnh phải đã khớp màu, cạnh trước và cạnh trái bị đổi chỗ → làm công thức 1 lần."]]},
+ {name:'Phải xoay U trước',segs:[["U","Mới có 1 cạnh khớp. Xoay U: giờ cạnh sau và cạnh phải đều khớp."],[ED,"Làm công thức — cả 4 cạnh đã khớp."]]},
+ {name:'2 cạnh kề nhau ở chỗ khác',segs:[["U2","Cạnh trước và cạnh trái đã khớp. Xoay U2 để đưa hai cạnh đó ra phía sau và bên phải. Màu tạm lệch tâm, lát nữa sẽ xoay lại."],[ED,"Làm công thức."],["U2","Xoay U2 cho khớp tâm — cả 4 cạnh đã đúng chỗ."]]},
+ {name:'2 cạnh đối diện',segs:[[ED,"Cạnh trước và cạnh sau khớp, hai cạnh kia bị đổi chỗ → làm công thức 1 lần để có 2 cạnh kề nhau."],["U'","Xoay U để tìm lại: giờ cạnh trước và cạnh phải khớp."],["U'","Xoay U' để đưa hai cạnh đó ra bên phải và phía sau."],[ED,"Làm công thức lần nữa."],["U","Xoay U cho khớp tâm — cả 4 cạnh đã đúng chỗ."]]}],
+ tip:'Công thức này là Sune, thêm một nước U ở cuối. Các góc vàng chạy lung tung là bình thường: hai bước sau mới xử lý góc.'},
+{id:'6',num:6,tab:'Góc đúng chỗ',title:'Bước 6 · Đặt góc đúng chỗ',goal:'Đưa 4 góc tầng trên về đúng vị trí. Chưa cần vàng quay lên — chỉ cần đúng chỗ.',
+ how:['“Góc đúng chỗ” = 3 màu của góc trùng với 3 tâm xung quanh nó (góc có thể đang bị xoay lệch, không sao). Tìm góc đó khi 4 cạnh vàng đang khớp tâm.','Góc đúng chỗ ở trên-trước-phải → làm: U · R · U\' · L\' · U · R\' · U\' · L. Chưa xong thì làm thêm 1 lần.','Góc đúng chỗ ở vị trí khác → xoay U đưa nó tới trên-trước-phải, làm công thức 1 hoặc 2 lần, rồi xoay U ngược lại.','Không có góc nào đúng chỗ: làm công thức 1 lần từ đâu cũng được, rồi tìm lại.'],
+ Y:inv(twistSeq([2,4,0,0])),mask:0,cases:[
  {name:'1 góc đúng chỗ · làm 1 lần',segs:[[NK,"Góc trên-trước-phải đã đúng chỗ (màu trùng 3 tâm quanh nó). Giữ nó ở đó, làm công thức: U – phải lên – U ngược – trái lên – U – phải xuống – U ngược – trái xuống. Góc này đứng yên, 3 góc kia xoay vòng."]]},
  {name:'1 góc đúng chỗ · làm 2 lần',segs:[[NK,"Góc trên-trước-phải đúng chỗ → làm công thức."],[NK,"3 góc kia xoay vòng nhưng chưa tới chỗ → làm thêm 1 lần, giữ nguyên cách cầm."]]},
- {name:'Phải xoay U trước',segs:[["U'","Chưa có góc nào đúng chỗ. Thử xoay U: sau U' thì góc trên-trước-phải đúng chỗ."],[NK,"Giờ làm công thức."]]},
- {name:'Không tìm được góc nào',segs:[[NK,"Xoay U thế nào cũng không có đúng 1 góc đúng chỗ → làm công thức 1 lần, cầm thế nào cũng được."],["y2","Giờ góc sau-trái đã đúng chỗ. Xoay cả khối (y2) để nó về trên-trước-phải."],[NK,"Làm công thức."],[NK,"Làm thêm 1 lần — 4 góc đúng chỗ."],["y2","Xoay khối về như cũ (xanh lá ở trước)."]]}],
+ {name:'Góc đúng chỗ ở vị trí khác',segs:[["U","Góc sau-phải đã đúng chỗ. Xoay U để đưa nó tới trên-trước-phải. Màu tạm lệch tâm, lát nữa sẽ xoay lại."],[NK,"Làm công thức."],["U'","Xoay U' trở lại — 4 góc đúng chỗ."]]},
+ {name:'Không có góc nào đúng chỗ',segs:[[NK,"Không góc nào đúng chỗ → làm công thức 1 lần từ đâu cũng được."],["U2","Giờ góc sau-trái đã đúng chỗ. Xoay U2 để đưa nó tới trên-trước-phải. Màu tạm lệch tâm, lát nữa sẽ xoay lại."],[NK,"Làm công thức."],[NK,"Làm thêm 1 lần."],["U2","Xoay U2 trở lại — 4 góc đúng chỗ."]]}],
  tip:'Cách nhớ công thức: U – phải lên – U ngược – trái lên – U – phải xuống – U ngược – trái xuống. Bấm “Nhìn mặt sau” để kiểm tra các góc phía sau.'},
-{id:'6',num:6,tab:'Mặt vàng',title:'Bước 6 · Cho mặt vàng lên đủ (chỉ Sexy)',goal:'Các góc đã đúng chỗ, giờ xoay chúng cho ô vàng quay lên — chỉ bằng Sexy.',
- how:['Lật cả khối (z2): vàng xuống dưới.','Nhìn góc dưới-trước-phải: ô vàng chưa hướng xuống đất thì lặp Sexy cho tới khi hướng xuống (2 hoặc 4 lần).','Chỉ xoay mặt dưới D để đưa góc tiếp theo vào chỗ đó. Lặp lại cho đủ 4 góc.','Giữa chừng hai tầng trên trông như bị phá — xong góc cuối là tự về. Lật lại (z2).'],
- Y:'',mask:4,cases:[[0,2,2,2],[2,4,2,4],[2,4,0,0],[2,0,4,0]].map((c,i)=>{const setup=UA+' '+inv(twistSeq(c));return{name:['Có 1 góc vàng ở trên','Không góc nào vàng ở trên','2 góc vàng cạnh nhau','2 góc vàng chéo nhau'][i],setup,segs:build5(counts5(setup))}}),
- tip:'Không cần đếm mấy góc vàng — các tình huống chỉ là ví dụ. Cách làm luôn giống nhau: lặp Sexy tới khi góc dưới-trước-phải có vàng hướng xuống, rồi xoay D.'},
-{id:'7',num:7,last:true,tab:'Cạnh vàng',title:'Bước 7 · Đặt 4 cạnh vàng (bước cuối)',goal:'Đưa 4 cạnh tầng trên về đúng chỗ, chỉ dùng Sexy và Sexy trái. Xong là giải được cả khối.',
- how:['Nếu có một mặt đã hoàn chỉnh, để mặt đó ở phía sau.',"Làm: Sexy ×2 · U · Sexy ×2 · U · Sexy trái ×2 · U' · Sexy trái ×2 · U'.",'Có sẵn một mặt: làm 1 hoặc 2 lần, giữ nguyên cách cầm.','Không có mặt nào: làm 1 lần để tạo ra một mặt, xoay cả khối (y, không phải U) cho mặt đó ra sau, rồi làm tiếp 1 hoặc 2 lần. Tổng cộng nhiều nhất là 3 lần.'],
- Y:'',mask:0,cases:[
- {name:'Cần 1 lần',segs:[[E7,"Mặt sau đã hoàn chỉnh. Đếm: Sexy ×2 · U · Sexy ×2 · U · Sexy trái ×2 · U' · Sexy trái ×2 · U'."]]},
- {name:'Cần 2 lần',segs:[[E7,"Mặt sau hoàn chỉnh. Làm công thức — 3 cạnh xoay vòng nhưng chưa đúng."],[E7,"Làm lần nữa là xong."]]},
- {name:'Chưa có mặt nào · tổng 2 lần',segs:[[E7,"Không mặt nào hoàn chỉnh → làm công thức một lần."],["y","Mặt bên trái đã hoàn chỉnh. Xoay cả khối (y) để đưa mặt đó ra phía sau. Đừng xoay U, sẽ làm lệch tầng trên."],[E7,"Làm lại công thức — khối Rubik đã giải xong!"],["y'","Xoay khối về như cũ (xanh lá ở trước)."]]},
- {name:'Chưa có mặt nào · tổng 3 lần',segs:[[E7,"Không mặt nào hoàn chỉnh → làm công thức một lần."],["y2","Mặt trước đã hoàn chỉnh. Xoay cả khối (y2) để đưa mặt đó ra phía sau."],[E7,"Làm lại công thức — 3 cạnh xoay vòng nhưng chưa đúng."],[E7,"Làm lần nữa — khối Rubik đã giải xong!"],["y2","Xoay khối về như cũ (xanh lá ở trước)."]]}],
- tip:'Xong rồi! Vào “Khối của bạn” để tô màu đúng khối thật và tự giải lại.'}
+{id:'7',num:7,last:true,tab:'Xoay góc vàng',title:'Bước 7 · Xoay góc vàng (bước cuối)',goal:'Các góc đã đúng chỗ, giờ xoay chúng cho ô vàng quay lên — chỉ bằng Sexy dưới và U. Xong là giải được cả khối.',
+ how:['Giữ vàng ở trên. Nhìn góc trên-trước-phải: ô vàng chưa quay lên thì lặp Sexy dưới (R\' D\' R D) cho tới khi quay lên (2 hoặc 4 lần).','Chỉ xoay mặt trên U để đưa góc tiếp theo vào chỗ đó, không đổi cách cầm. Lặp lại cho đủ 4 góc.','Giữa chừng hai tầng dưới trông như bị phá — xong góc cuối là tự về. Luôn làm trọn cả 4 nước của Sexy dưới, đừng dừng giữa chừng.','Xoay U lần cuối cho khớp màu.'],
+ Y:'',mask:0,cases:[[0,2,2,2],[2,4,2,4],[2,4,0,0],[2,0,4,0]].map((c,i)=>{const setup=inv(twistSeq(c));return{name:['Có 1 góc vàng ở trên','Không góc nào vàng ở trên','2 góc vàng cạnh nhau','2 góc vàng chéo nhau'][i],setup,segs:buildTwist(twistCounts(setup))}}),
+ tip:'Không cần đếm mấy góc vàng — các tình huống chỉ là ví dụ. Cách làm luôn giống nhau: lặp Sexy dưới tới khi góc trên-trước-phải có vàng quay lên, rồi xoay U. Xong rồi thì vào “Khối của bạn” để tô màu đúng khối thật và tự giải lại.'}
 ];
 /* CFOP method: 4 steps. To add a formula, add {name,segs:[[moves,note]]} to that step's cases; set setup when the start position is not simply the formula undone from solved.
    The first example of each step continues from the previous step, making one full solve. */
@@ -430,8 +430,8 @@ const OLL=[{n:45,f:"F R U R' U' F'",prep:"F U R U' R' F'"},
  {n:25,f:"F' r U R' U' r' F R",prep:"R' F' r U R U' r' F"},
  {n:1,f:"R U2 R2 F R F' U2 R' F R F'",prep:"F R' F' U2 r U R' U R2 U2 r'",as:'45 44 U2 24'},
  {n:2,f:"F R U R' U' F' f R U R' U' f'",prep:"F U R2 r' U' R' U r U' R' F'",as:'45 44'},
- {n:3,f:"f R U R' U' f' U' F R U R' U' F'",prep:"R f2 R2 U2 r U' r' U2 R2 f2 R'",as:'45 44 U2 26'},
- {n:4,f:"f R U R' U' f' U F R U R' U' F'",prep:"R' F2 R2 U2 R' F R U2 R2 F2 R",as:'45 44 U\' 27'},
+ {n:3,f:"U r' R2 U R' U r U2 r' U M'",prep:"R f2 R2 U2 r U' r' U2 R2 f2 R'",as:'45 44 U2 26'},
+ {n:4,f:"U M U' r U2 r' U' R U' R' M'",prep:"R' F2 R2 U2 R' F R U2 R2 F2 R",as:'45 44 U\' 27'},
  {n:5,f:"r' U2 R U R' U r",prep:"r' U' R U' R' U2 r",as:'44 23'},
  {n:6,f:"r U2 R' U' R U' r'",prep:"r U R' U R U2 r'",as:'U 44 25'},
  {n:7,f:"r U R' U R U2 r'",prep:"r U2 R' U' R U' r'",as:'U2 44 U\' 25'},
@@ -439,12 +439,12 @@ const OLL=[{n:45,f:"F R U R' U' F'",prep:"F U R U' R' F'"},
  {n:9,f:"R U R' U' R' F R2 U R' U' F'",prep:"F R' F' U' F R F' R' U R",as:'U2 44 U 22'},
  {n:10,f:"R U R' U R' F R F' R U2 R'",prep:"F U R U' f R' f' U R' F'",as:'U\' 44 U 27'},
  {n:11,f:"r U R' U R' F R F' R U2 r'",prep:"r U2 R' F R' F' R U' R U' r'",as:'U2 44 U\' 22'},
- {n:12,f:"F R U R' U' F' U F R U R' U' F'",prep:"F' r' U' F U r F U R U2 R'",as:'44 U2 23'},
+ {n:12,f:"U' M' R' U' R U' R' U2 R U' R r'",prep:"F' r' U' F U r F U R U2 R'",as:'44 U2 23'},
  {n:13,f:"F U R U' R2 F' R U R U' R'",prep:"F R U' R' U R U2 R' U' F'",as:'45 U\' 22'},
  {n:14,f:"R' F R U R' F' R F U' F'",prep:"F U F' R' F R U' R' F' R",as:'45 25'},
  {n:15,f:"r' U' r R' U' R U r' U r",prep:"r' U' r U' R' U r' R U r",as:'45 23'},
  {n:16,f:"r U r' R U R' U' r U' r'",prep:"r U r' U R U' r R' U' r'",as:'45 U2 23'},
- {n:17,f:"R U R' U R' F R F' U2 R' F R F'",prep:"r' U' F' U F' r U2 r U' r' F",as:'45 44 U2 25'},
+ {n:17,f:"U2 F R' F' R2 r' U R U' R' U' M'",prep:"r' U' F' U F' r U2 r U' r' F",as:'45 44 U2 25'},
  {n:18,f:"r U R' U R U2 r2 U' R U' R' U2 r",prep:"f U R' F R' F' U' f' R' U2 R",as:'45 44 U 27'},
  {n:19,f:"r' R U R U R' U' M' R' F R F'",prep:"R' F' U2 F2 U R U' R' F' U2 R",as:'45 44 27'},
  {n:20,f:"r U R' U' M2 U R U' R' U' M'",prep:"M U R U R' U' M2 U R U' r'",as:'45 44 U2 22'},
@@ -511,31 +511,31 @@ const F2L=[{n:1,f:"U R U' R'",prep:"R U R' U'"},
  {n:10,f:"U' R U R' U R U R'",prep:"F2 r' F' r U F2",as:"U 1 U' 4"},
  {n:11,f:"U' R U2 R' U F' U' F",prep:"F' U2 r' F2 r U' F",as:"2 U2 1 3"},
  {n:12,f:"R U' R' U R U' R' U2 R U' R'",prep:"R' U' R2 U' R2 U2 R",as:"1 U2 2 4"},
- {n:13,f:"R U' R' U R' F R F' R U' R'",prep:"F' U F U F' U' F U'",as:"U2 2 U' 3"},
+ {n:13,f:"U F' U F U' F' U' F",prep:"F' U F U F' U' F U'",as:"U2 2 U' 3"},
  {n:14,f:"U' R U' R' U R U R'",prep:"R U' R' U' R U R' U",as:"U2 1 U 4"},
  {n:15,f:"F' U F U2 R U R'",prep:"R U' R' U2 F' U' F",as:"U 2 U2 4"},
  {n:16,f:"R U' R' U2 F' U' F",prep:"F' U F U2 R U R'",as:"U' 1 U2 3"},
  {n:17,f:"R U2 R' U' R U R'",prep:"R U' R' U R U2 R'",as:"3 1 1"},
- {n:18,f:"R' F R F' R U' R' U R U' R'",prep:"F' U F U' F' U2 F",as:"4 2 2"},
+ {n:18,f:"F' U2 F U F' U' F",prep:"F' U F U' F' U2 F",as:"4 2 2"},
  {n:19,f:"U R U2 R' U R U' R'",prep:"F R' F' R2 U2 R' U'",as:"2 2 4"},
- {n:20,f:"U' R U' R2 F R F' R U' R'",prep:"F2 r U r' U F U",as:"1 1 3"},
- {n:21,f:"U2 R U R' U R U' R'",prep:"R f R2 f' R'",as:"U2 3 4"},
+ {n:20,f:"U' F' U2 F U' F' U F",prep:"F2 r U r' U F U",as:"1 1 3"},
+ {n:21,f:"R U' R' U2 R U R'",prep:"R f R2 f' R'",as:"U2 3 4"},
  {n:22,f:"r U' r' U2 r U r'",prep:"F' r' F2 r F",as:"U2 3 2"},
- {n:23,f:"U R U' R' U' R U' R' U R U' R'",prep:"R2 U R' U R U2 R2 U2",as:"4 U 2 4"},
+ {n:23,f:"U2 R2 U2 R' U' R U' R2",prep:"R2 U R' U R U2 R2 U2",as:"4 U 2 4"},
  {n:24,f:"F U R U' R' F' R U' R'",prep:"F' U2 r U' r' F U F",as:"3 U' 1 3"},
  {n:25,f:"U' F' U F U R U' R'",prep:"R' U2 f' U f U2 R",as:"2 1"},
  {n:26,f:"U R U' R' U' F' U F",prep:"R' U2 f' U' f U2 R",as:"1 2"},
  {n:27,f:"R U' R' U R U' R'",prep:"F R' F' R2 U R'",as:"3 U 1"},
- {n:28,f:"R U R' U' F R' F' R",prep:"F' U2 F R U2 R'",as:"4 U' 2"},
- {n:29,f:"R' F R F' R' F R F'",prep:"F' U F R U R' U2",as:"3 U 3"},
+ {n:28,f:"F' U F U' F' U F",prep:"F' U2 F R U2 R'",as:"4 U' 2"},
+ {n:29,f:"F' U' F U F' U' F",prep:"F' U F R U R' U2",as:"3 U 3"},
  {n:30,f:"R U R' U' R U R'",prep:"R U' R' U R U' R'",as:"4 U' 4"},
  {n:31,f:"U' R' F R F' R U' R'",prep:"F' U2 F R U R'",as:"U 2 U2 1"},
- {n:32,f:"U R U' R' U R U' R' U R U' R'",prep:"R2 U2 R2 U' R2 U' R2",as:"1 1 1"},
+ {n:32,f:"R2 U R2 U R2 U2 R2",prep:"R2 U2 R2 U' R2 U' R2",as:"1 1 1"},
  {n:33,f:"U' R U' R' U2 R U' R'",prep:"R U2 f R2 f' R' U2",as:"U2 1 U 1"},
  {n:34,f:"U R U R' U2 R U R'",prep:"r F' r' U' r F r'",as:"U 4 U2 4"},
  {n:35,f:"U' R U R' U F' U' F",prep:"F' U F U' R U' R' U",as:"U2 4 2"},
  {n:36,f:"U F' U' F U' R U R'",prep:"R U' R' U F' U F U'",as:"U2 3 1"},
- {n:37,f:"R' F R F' R U' R' U R U' R' U2 R U' R'",prep:"R U' R U2 F R2 F' U2 R2",as:"1 3 2 2"},
+ {n:37,f:"R2 U2 F R2 F' U2 R' U R'",prep:"R U' R U2 F R2 F' U2 R2",as:"1 3 2 2"},
  {n:38,f:"R U' R' U' R U R' U2 R U' R'",prep:"R U2 R U R' U R U2 R2",as:"1 U' 4 U 1"},
  {n:39,f:"R U' R' U R U2 R' U R U' R'",prep:"R2 U2 R' U' R U' R' U2 R'",as:"2 U 3 U' 2"},
  {n:40,f:"r U' r' U2 r U r' R U R'",prep:"R2 f R f' U' R' U R'",as:"2 U2 3 4"},
@@ -587,7 +587,7 @@ const CFOP=[
   {name:'Nâng cao · Cả hai trong khe',text:'Đúng khe nhưng sai hướng: phải lấy ra rồi đưa vào lại.'},
   {name:'Luyện tập',text:'Bốn cặp liên tiếp, từ dấu cộng trắng đến hết hai tầng dưới.'}],
  tip:'Ảnh vẽ khe trước-phải: các mảnh có màu ở tầng trên và trong khe đó là cặp cần ghép. Cạnh nằm phía sau chỉ thấy một màu, màu kia ở mặt khuất. Với khe khác, xoay cả khối (y) để khe đó về trước-phải: màu sẽ khác nhưng công thức vẫn vậy.'},
-{id:'c3',ready:'Các ô vàng trên khối của bạn phải giống khối 3D (không cần để ý ô xám).',back:'Mặt trên phải vàng hết; màu bên hông chưa khớp là bình thường. Tập tiếp được luôn từ bước chuẩn bị, không cần giải lại cả khối.',num:3,tab:'OLL',title:'CFOP 3 · OLL (vàng cả mặt trên)',goal:'Làm vàng cả mặt trên. Thay cho Bước 4 và Bước 6 của cách cơ bản.',
+{id:'c3',ready:'Các ô vàng trên khối của bạn phải giống khối 3D (không cần để ý ô xám).',back:'Mặt trên phải vàng hết; màu bên hông chưa khớp là bình thường. Tập tiếp được luôn từ bước chuẩn bị, không cần giải lại cả khối.',num:3,tab:'OLL',title:'CFOP 3 · OLL (vàng cả mặt trên)',goal:'Làm vàng cả mặt trên. Thay cho Bước 4 và Bước 7 của cách cơ bản.',
  how:['Chỉ nhìn các ô vàng ở tầng trên để nhận ra hình.','Xoay U cho hình nằm đúng hướng.','Làm công thức của hình đó. Các mảnh chưa cần đúng chỗ.'],
  Y:'',mask:4,cases:OLL.map(ollCase),
  groups:[{name:'Cơ bản · Dấu cộng vàng',text:'Bước một: chỉ nhìn 4 cạnh, góc thế nào cũng được. Chỉ có chấm thì làm Ngang trước, rồi Chữ L.'},
@@ -596,7 +596,7 @@ const CFOP=[
   {name:'Nâng cao · Chữ L',text:'Thay được bằng Chữ L, rồi một công thức góc nếu cần.'},
   {name:'Nâng cao · Đường ngang',text:'Thay được bằng Ngang, rồi một công thức góc nếu cần.'}],
  tip:'Ảnh là tầng trên nhìn từ trên xuống, cạnh dưới của ảnh là mặt trước. Vạch vàng bên ngoài là ô vàng đang quay sang bên. 9 công thức cơ bản đủ cho cả 57 trường hợp.'},
-{id:'c4',ready:'Khối của bạn phải giống khối 3D.',back:'Khối của bạn phải trở về đã giải. Bấm “Xem lại” để tập thêm lần nữa.',num:4,last:true,tab:'PLL',title:'CFOP 4 · PLL (xếp đúng tầng trên)',goal:'Đưa các mảnh tầng trên về đúng chỗ, giữ nguyên mặt vàng. Thay cho Bước 5 và Bước 7 của cách cơ bản.',
+{id:'c4',ready:'Khối của bạn phải giống khối 3D.',back:'Khối của bạn phải trở về đã giải. Bấm “Xem lại” để tập thêm lần nữa.',num:4,last:true,tab:'PLL',title:'CFOP 4 · PLL (xếp đúng tầng trên)',goal:'Đưa các mảnh tầng trên về đúng chỗ, giữ nguyên mặt vàng. Thay cho Bước 5 và Bước 6 của cách cơ bản.',
  how:['Mặt trên đã vàng hết. Nhìn màu bên hông của tầng trên để biết mảnh nào cần đổi chỗ.','Xoay U hoặc cả khối cho đúng hướng rồi làm công thức.','Xoay U lần cuối nếu tầng trên còn lệch.'],
  Y:'',mask:0,cases:PLL.map(pllCase),
  groups:[{name:'Cơ bản',text:'Nên học trước. Chỉ với 6 công thức này là giải được mọi trường hợp PLL: T và Y cho góc; Ua, Ub, H, Z cho cạnh.'},
@@ -604,7 +604,7 @@ const CFOP=[
  tip:'Ảnh là tầng trên nhìn từ trên xuống, cạnh dưới của ảnh là mặt trước. Mũi tên cho biết mỗi mảnh cần đi tới đâu: đen là góc, xanh dương là cạnh.'}
 ];
 const MINE={id:'m',tab:'Khối của bạn',title:'Khối của bạn',goal:'Tô màu từng ô cho giống khối Rubik bạn đang cầm, rồi xoay khối ảo theo các bước để làm theo dễ hơn.',
- how:['Chọn màu ở bảng bên dưới, rồi bấm vào ô trên sơ đồ để tô.','Bấm “Kiểm tra khối” để biết khối tô có hợp lệ không.','Dùng các nút dưới khối 3D (có cả Sexy, Sexy trái, y, z2) để xoay theo. “Hoàn tác” lùi nước vừa xoay.'],free:true,Y:'',mask:0,cases:[],tip:''};
+ how:['Chọn màu ở bảng bên dưới, rồi bấm vào ô trên sơ đồ để tô.','Bấm “Kiểm tra khối” để biết khối tô có hợp lệ không.','Dùng các nút dưới khối 3D (có cả Sexy, Sexy trái, Sexy dưới, y, z2) để xoay theo. “Hoàn tác” lùi nước vừa xoay.'],free:true,Y:'',mask:0,cases:[],tip:''};
 /* Notation and "Khối của bạn" are shared, so they appear under every method */
 const METHODS=[{id:'beginner',name:'Cách cơ bản',sub:'Beginner · 7 bước',steps:BEGINNER},{id:'cfop',name:'CFOP',sub:'Nâng cao · 4 bước',steps:CFOP}];
 const STEPS=[NOTATION,...METHODS.flatMap(m=>m.steps),MINE];
@@ -617,7 +617,7 @@ function shown(t,mask){
   if(mask===2)return y===-1;
   if(mask===3)return y<=0;
   if(mask===4)return y<=0||t.c==='Y';
-  if(mask===6)return y<=0||zeros===0||t.c==='Y';
+  if(mask===5)return y<=0||zeros===1;
   return true;
 }
 
@@ -684,17 +684,21 @@ function size(){const w=fig.clientWidth,h=fig.clientHeight;if(!w||!h)return;rend
 function paint(){if(!renderer)return;for(const t of state){const m=slots.get(t.p.join()+'|'+t.n.join());if(m)m.material.color.setHex(hexN(t.c==='X'?GREY:shown(t,step.mask)?PAL[t.c]:GREY))}}
 let viewT=null;
 function setView(x,y){viewT={x,y}}
-/* Flat white arrow around the turning layer, counter-clockwise about local z.
+/* Flat white arrow with a dark border around the turning layer, counter-clockwise about local z.
    Two shapes: a band wrapped round the layer, and a flat ring for when the viewer looks straight at the turning face (the band would be edge-on). */
 let arrow=null;
-const ARROW={r:2.36,ringR:2.42,arc:Math.PI*1.5,lead:0.6,head:0.34,half:0.17,headHalf:0.38};
-function flatArrow(at){
-  const{arc,head,half,headHalf}=ARROW,neck=arc-head,pos=[],idx=[];
+const ARROW={r:2.36,ringR:2.42,arc:Math.PI*1.5,lead:0.6,head:0.34,half:0.17,headHalf:0.38,border:0.075};
+/* b: how far the shape is grown on every side (0 = the white arrow, more = the border behind it) */
+function arrowShape(at,b,color){
+  const{r,arc,head,headHalf}=ARROW,slope=headHalf/(head*r),tip=arc+b*Math.hypot(1,1/slope)/r,neck=arc-head-b/r;
+  const half=ARROW.half+b,wide=(tip-neck)*r*slope,pos=[],idx=[];
   const strip=(from,to,n,w)=>{for(let k=0;k<=n;k++){const b=pos.length/3,a=from+(to-from)*k/n,v=w(k/n);pos.push(...at(a,-v),...at(a,v));if(k<n)idx.push(b,b+2,b+1,b+1,b+2,b+3)}};
-  strip(0,neck,72,()=>half);strip(neck,arc,12,t=>headHalf*(1-t));
+  strip(-b/r,neck,72,()=>half);strip(neck,tip,12,t=>wide*(1-t));
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
-  return new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
+  // both shapes lie in the same surface: the offset keeps the border behind the white
+  return new THREE.Mesh(g,new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,polygonOffset:b>0,polygonOffsetFactor:1,polygonOffsetUnits:4}));
 }
+function flatArrow(at){const g=new THREE.Group();g.add(arrowShape(at,ARROW.border,0x0b0c0e),arrowShape(at,0,0xffffff));return g}
 function makeArrow(){
   const{r,ringR}=ARROW;
   arrow=new THREE.Group();
@@ -947,7 +951,7 @@ $('mCheck').onclick=()=>{const r=relink();msg(r.ok,r.ok?'Khối hợp lệ — g
 $('mClear').onclick=()=>{flush();for(const t of state)if(!(t.p.filter(v=>v===0).length===2))t.c='X';hist=[];paint();renderNet();saveMine();msg(true,'Đã xoá. Chọn màu rồi bấm từng ô để tô theo khối thật.')};
 $('mSolved').onclick=()=>{flush();state=solved();hist=[];paint();renderNet();saveMine();$('mMsg').className='msg'};
 $('mReset').onclick=()=>{PAL={...STD};try{localStorage.removeItem('rubik3-colors')}catch(_){}renderPal();paint();renderNet()};
-const PAD=[["U","U'","D","D'","R","R'","L","L'","F","F'","B","B'"],["Sexy","SexyT","y","y'","z2"]];
+const PAD=[["U","U'","D","D'","R","R'","L","L'","F","F'","B","B'"],["Sexy","SexyT","SexyD","y","y'","z2"]];
 $('pad').innerHTML=PAD[0].map(m=>`<button data-m="${m}">${m}</button>`).join('')+'<hr>'+PAD[1].map(m=>{const t=TRIGGER[m];return`<button data-m="${m}" class="${t?t.cls:''}" title="${t?t.moves:'Xoay cả khối'}">${t?t.name:m}</button>`}).join('')+`<button class="wide" data-a="undo">↶ Hoàn tác</button><button class="wide" data-a="mix">Xáo trộn</button>`;
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.m){const ms=moves(b.dataset.m);hist.push(ms);ms.forEach((m,i)=>animMove(m,i===ms.length-1?()=>{saveMine();renderNet()}:null));const t=TRIGGER[b.dataset.m];$('cur').innerHTML=`${t?`<b>${esc(t.name)}</b>`:esc(b.dataset.m)}<small>${t?esc(t.moves):'&nbsp;'}</small>`}
