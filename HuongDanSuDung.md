@@ -1,4 +1,4 @@
-# Hướng dẫn sử dụng: Giải Rubik 3x3 từng bước
+# Hướng dẫn sử dụng: Giải Rubik 3x3
 
 > Bản nháp. Viết theo phiên bản đầu tiên của trang.
 
@@ -57,6 +57,7 @@ Tab **Ký hiệu** có hình động cho từng ký hiệu. Nếu mới bắt đ
 - **Phương pháp:** chọn **Cách cơ bản** hoặc **CFOP** ở đầu trang.
 - **Các tab:** mỗi bước là một tab. **Ký hiệu** và **Khối của bạn** luôn có ở cả hai phương pháp.
 - **Khối 3D:** kéo để xoay góc nhìn. Mũi tên trắng cho biết lớp đang xoay theo hướng nào.
+- **Nhãn nước xoay:** nước hiện tại hiện to ở giữa, nước trước ở bên trái và nước sắp tới ở bên phải, nhỏ và mờ hơn. Trên máy tính, nhãn nằm ở góc trên bên trái; trên điện thoại, ở góc dưới bên trái.
 - **− / +:** thu nhỏ, phóng to.
 - **Nhìn mặt sau / Góc chuẩn:** xem phía sau, hoặc quay về góc nhìn ban đầu.
 

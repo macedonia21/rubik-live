@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Giải Rubik 3x3 từng bước</title>
+<title>Giải Rubik 3x3</title>
 <meta name="claude:search" content="Trình mô phỏng khối Rubik 3x3 bằng 3D để học giải theo từng tầng chủ yếu bằng hai trigger Sexy (R U R' U') và Sexy trái (F' U' F U). Chọn từng bước, xem công thức chạy chậm từng nước, lùi, tới và kéo để xoay khối. Có chế độ tô màu từng ô để nhập đúng khối Rubik của người chơi, đổi màu cho giống khối thật, rồi tự xoay theo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
@@ -51,7 +51,7 @@ nav b{display:inline-grid;place-items:center;width:22px;height:22px;border-radiu
 </style>
 <header>
   <div>
-    <h1>Giải Rubik 3x3 từng bước</h1>
+    <h1>Giải Rubik 3x3</h1>
     <p class="hold">Cầm khối: <strong>vàng ở trên, trắng ở dưới, xanh lá hướng về phía bạn</strong>. Kéo trên khối để xoay xem các mặt.</p>
   </div>
   <div class="legend"><button type="button" class="tipbtn" style="background:#b58cff" aria-label="Bảng trigger nên học" aria-expanded="false" aria-controls="tipTr"><svg viewBox="0 0 24 24" width="22" height="22" style="display:block;margin:auto" aria-hidden="true"><path d="M13.5 2 4.5 13.5h6L9.5 22l10-12.5h-6.500z" fill="#17191d"/></svg></button>
@@ -75,6 +75,12 @@ main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;p
 .cur b{font-size:22px}
 @media (max-width:480px){.cur b{display:block;width:min-content;font-size:16px;line-height:1.25}}
 .cur small{display:block;font-size:13px;font-weight:600;color:#b4bac3;margin-top:6px}
+/* Lesson moves as a carousel: previous, current (large), next. --o is the distance from the current move */
+.reel{position:relative;width:calc(var(--gap)*2 + 1.1em);height:1em;--gap:1.45em}
+.reel span{position:absolute;left:calc(var(--gap) + .55em);top:0;white-space:nowrap;transform:translateX(calc(-50% + var(--gap)*var(--o))) scale(.55);opacity:0;transition:transform var(--slide,240ms) ease-out,opacity var(--slide,240ms) ease-out}
+.reel .near{opacity:.45}
+.reel .main{transform:translateX(-50%);opacity:1}
+.reel+small{width:calc(var(--gap)*2 + 1.1em);text-align:center}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border-top:1px solid #2c3038}
 .ctl .play{background:var(--yel);color:#17191d;border-color:var(--yel);font-weight:800;min-width:110px}
 .ctl button:disabled{opacity:.4;cursor:default}
@@ -144,7 +150,7 @@ main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;p
 .opt{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:16px;min-height:44px}
 .opt input{width:20px;height:20px;accent-color:var(--acc)}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.stage{position:relative;top:0}.fig{height:clamp(300px,52vh,460px)}}
-@media(max-width:520px){.speed{margin-left:0}.cur{font-size:32px}.viewbtns button{font-size:13px;padding:0 9px}}
+@media(max-width:520px){.speed{margin-left:0}.cur{font-size:32px}.cur:has(.reel){top:auto;bottom:10px}.viewbtns button{font-size:13px;padding:0 9px}}
 </style>
 <section class="panel">
   <h2 id="tTitle"></h2>
@@ -834,6 +840,24 @@ function selectCase(i,alt=false){
   else{state=apply(solved(),step.Y);if(!step.demo)apply(state,inv(sol))}
   idx=0;paint();update();
 }
+/* The move label on the 3D view: the current move with the one before and the one after. The labels stay in the page between moves, so CSS slides them */
+let reelFlat=null;
+function showReel(at,main,caption){
+  const box=$('cur');let reel=box.querySelector('.reel');
+  if(!reel||reelFlat!==flat){box.innerHTML='<div class="reel"></div><small></small>';reel=box.firstChild;reelFlat=flat}
+  reel.style.setProperty('--slide',Math.min(260,speed*.4)+'ms');
+  const have=new Map([...reel.children].map(e=>[+e.dataset.i,e]));
+  // two on each side: the outer ones are invisible, ready to slide in
+  for(let i=at-2;i<=at+2;i++){
+    if(!flat[i])continue;
+    let e=have.get(i);have.delete(i);
+    if(!e){e=document.createElement('span');e.dataset.i=i;reel.append(e)}
+    const o=i-at;e.textContent=o?flat[i].m:main;e.style.setProperty('--o',o);
+    e.className=o?Math.abs(o)===1?'near':'':'main';e.setAttribute('aria-hidden',!!o);
+  }
+  for(const e of have.values())e.remove();
+  box.lastChild.textContent=caption;
+}
 function update(){
   if(!cas)return;
   const at=moving>=0?moving:idx;const cur=flat[at];const curSeg=cur?cur.si:-1;let ti=0;
@@ -850,7 +874,7 @@ function update(){
   $('fin').classList.toggle('on',fin||ready);
   $('fin').textContent=ready?`Chuẩn bị xong. ${step.ready} Giống rồi thì bấm Phát để làm công thức.`:prepLen?'Xong! '+step.back:step.demo?'Xong. Bấm “Về đầu” để xem lại, hoặc chọn ký hiệu khác.':step.last?'Khối Rubik đã được giải hoàn toàn!':`Xong tình huống này. Thử tình huống khác hoặc sang bước tiếp theo.`;
   if(fin||!cur)$('cur').innerHTML='';
-  else{const hand=TRIGGER[cur.tok]?TRIGGER[cur.tok].name+' · ':'';$('cur').innerHTML=`${esc(moving>=0?movingM:cur.m)}<small>${hand}nước ${at+1}/${flat.length}</small>`}
+  else showReel(at,moving>=0?movingM:cur.m,`${TRIGGER[cur.tok]?TRIGGER[cur.tok].name+' · ':''}nước ${at+1}/${flat.length}`);
   $('bPlay').textContent=playing?'❚❚ Dừng':fin?'↻ Xem lại':'▶ Phát';
   $('bPrev').disabled=idx===0;$('bNext').disabled=idx>=flat.length;
 }
