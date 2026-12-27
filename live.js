@@ -173,6 +173,7 @@ $('liveSync').onclick = () => {
 // These run after the page's own handlers for the same buttons
 function returned() { if (connected && V.isMine() && (missed || !painting)) redraw(); }
 $('tabs').addEventListener('click', returned);
+$('cubeType').addEventListener('change', returned);
 $('mSolved').addEventListener('click', () => { if (connected) $('liveSync').click(); });
 $('mClear').addEventListener('click', () => {
   if (!connected) return;

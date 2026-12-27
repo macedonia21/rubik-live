@@ -9,6 +9,7 @@ The page is in Vietnamese. For how to use it, see the [Vietnamese user guide](Hu
 ## What it does
 
 - **Beginner method:** 7 steps that only turn single faces.
+- **2x2 cube (first sample):** pick 2x2 in the page title for a 3-step method that reuses the 3x3 formulas.
 - **CFOP:** Cross, F2L (41 cases), OLL (57) and PLL (21). A small set of basic formulas in each of F2L, OLL and PLL is enough to solve every case in that step.
 - **Practice from a solved cube:** setup moves for each F2L, OLL and PLL case.
 - **Your own cube:** paint the 3D cube to match yours, check that it is valid, and turn it on screen. The page does not work out a solution for it.

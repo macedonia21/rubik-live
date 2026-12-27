@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 
 const page = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 const code = page.slice(page.indexOf('/* ---------- Cube model (stickers)'), page.indexOf('/* ---------- Mask ---------- */'));
-const { STEPS, BEGINNER, CFOP, PLL, OLL, F2L, splitTriggers, topMap, solved, apply, inv, moves } = new Function('localStorage',
-  code + ';return {STEPS,BEGINNER,CFOP,PLL,OLL,F2L,splitTriggers,topMap,solved,apply,inv,moves}')({ getItem: () => null });
+const { STEPS, BEGINNER, TWO, CFOP, PLL, OLL, F2L, splitTriggers, topMap, solved, apply, inv, moves } = new Function('localStorage',
+  code + ';return {STEPS,BEGINNER,TWO,CFOP,PLL,OLL,F2L,splitTriggers,topMap,solved,apply,inv,moves}')({ getItem: () => null });
 
 const centre = (s, n) => s.find(t => t.p.join() === n.join()).c;
 const right = (s, f) => s.filter(f).every(t => t.c === centre(s, t.n));
@@ -146,4 +146,50 @@ test('setup steps turn a solved cube into the case shown, and the formula then w
       if (i < 3) assert.ok(goal(apply(apply(apply(made(), c.segs[0][0]), c.prep[0]), c.segs[0][0])), c.name + ' cannot be repeated');
     }
   }
+});
+
+// 2x2: the corners of the same model. It has no centres, so its sides are compared with each other
+const corners = () => solved().filter(t => t.p.every(v => v));
+const oneColour = (s, f) => ['1,0,0', '-1,0,0', '0,0,1', '0,0,-1', '0,1,0', '0,-1,0'].every(n =>
+  new Set(s.filter(t => f(t) && t.n.map(v => v + 0).join() === n).map(t => t.c)).size <= 1);
+const white2 = s => oneColour(s, t => t.p[1] === -1) && s.filter(t => t.n[1] === -1).every(t => t.c === 'W');
+const sides = (s, x, y, z) => s.filter(t => t.p.join() === [x, y, z].join() && !'YW'.includes(t.c)).map(t => t.c).sort().join();
+const fitting = s => [['FR', 1, 1], ['BR', 1, -1], ['BL', -1, -1], ['FL', -1, 1]].filter(([, x, z]) => sides(s, x, 1, z) === sides(s, x, -1, z)).map(c => c[0]).join();
+const start2 = (step, c) => c.setup != null ? apply(corners(), c.setup) : apply(apply(corners(), step.Y), inv(sequence(c)));
+test('2x2 examples: each starts with the earlier steps done, finishes its own step, and turns single faces only', () => {
+  const goals = [white2, s => white2(s) && fitting(s) === 'FR,BR,BL,FL', s => oneColour(s, () => true)];
+  TWO.forEach((step, i) => step.cases.forEach(c => {
+    const s = start2(step, c), name = `${step.id} "${c.name}"`;
+    assert.equal(s.length, 24);
+    if (i) assert.ok(goals[i - 1](s), name + ' starts before the previous step is done');
+    assert.ok(!goals[i](s), name + ' starts already finished');
+    apply(s, sequence(c));
+    assert.ok(goals[i](s), name + ' does not finish its step');
+    for (const m of moves(sequence(c))) assert.match(m, /^[UDLRFB]['2]?$/, name);
+  }));
+});
+test('2x2 step 1: the white sticker faces the way the text says before each insert', () => {
+  const facing = { Sexy: '1,0,0', SexyT: '0,0,1', 'Sexy Sexy Sexy': '0,1,0' };
+  const white = s => s.find(t => t.c === 'W' && t.p.join() === '1,1,1')?.n.map(v => v + 0).join();
+  const [side, front, up, twisted, whole] = TWO[0].cases;
+  assert.equal(white(start2(TWO[0], side)), facing.Sexy);
+  assert.equal(white(start2(TWO[0], front)), facing.SexyT);
+  assert.equal(white(start2(TWO[0], up)), '0,1,0');
+  const t = start2(TWO[0], twisted);
+  assert.ok(t.some(x => x.c === 'W' && x.p.join() === '1,-1,1' && x.n[1] === 0));
+  const s = start2(TWO[0], whole), down = () => s.filter(x => x.c === 'W' && x.p[1] === -1);
+  assert.deepEqual(down().map(x => [...x.p, ...x.n].map(v => v + 0).join()), ['1,-1,-1,0,-1,0']);
+  for (const [mv] of whole.segs) {
+    if (facing[mv]) { assert.equal(white(s), facing[mv], mv); assert.ok(!down().some(x => x.p.join() === '1,-1,1')); }
+    apply(s, mv);
+  }
+});
+test('2x2 step 2: the corners in place before each move are the ones the text names', () => {
+  const said = [['FR'], ['FR', 'FR'], ['BL,FL', 'FR'], ['BR', null, null], ['BR,FL', '', 'FR']];
+  TWO[1].cases.forEach((c, i) => {
+    const s = start2(TWO[1], c);
+    c.segs.forEach(([mv], k) => { if (said[i][k] != null) assert.equal(fitting(s), said[i][k], `${c.name}, part ${k + 1}`); apply(s, mv); });
+  });
+  const s = start2(TWO[1], TWO[1].cases[4]);
+  for (let k = 0; k < 4; k++) { assert.notEqual(fitting(s).length, 2); apply(s, 'U'); }
 });

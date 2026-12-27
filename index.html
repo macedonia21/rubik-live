@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Giải Rubik 3x3</title>
-<meta name="claude:search" content="Trình mô phỏng khối Rubik 3x3 bằng 3D để học giải theo từng tầng chủ yếu bằng hai trigger Sexy (R U R' U') và Sexy trái (F' U' F U). Chọn từng bước, xem công thức chạy chậm từng nước, lùi, tới và kéo để xoay khối. Có chế độ tô màu từng ô để nhập đúng khối Rubik của người chơi, đổi màu cho giống khối thật, rồi tự xoay theo.">
+<meta name="claude:search" content="Trình mô phỏng khối Rubik 3x3 bằng 3D để học giải theo từng tầng chủ yếu bằng hai trigger Sexy (R U R' U') và Sexy trái (F' U' F U). Chọn từng bước, xem công thức chạy chậm từng nước, lùi, tới và kéo để xoay khối. Có chế độ tô màu từng ô để nhập đúng khối Rubik của người chơi, đổi màu cho giống khối thật, rồi tự xoay theo. Danh sách ở tiêu đề chuyển sang khối 2x2 (bản mẫu, 3 bước).">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -26,6 +26,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 <style>
 header{padding:22px max(4vw,16px) 10px;display:flex;flex-wrap:wrap;align-items:end;gap:6px 18px;justify-content:space-between}
 h1{margin:0;font-size:clamp(26px,3.4vw,38px);line-height:1.05;font-weight:800;text-wrap:balance}
+h1 select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:2px 6px;min-height:44px;cursor:pointer}
+h1 option{font-size:16px;font-weight:600}
+h1 select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .hold{color:var(--mute);font-size:14px;margin:4px 0 0}
 .legend{display:flex;flex-wrap:wrap;gap:8px;font-size:14px}
 .legend{align-items:center;position:relative}
@@ -51,10 +54,10 @@ nav b{display:inline-grid;place-items:center;width:22px;height:22px;border-radiu
 </style>
 <header>
   <div>
-    <h1>Giải Rubik 3x3</h1>
-    <p class="hold">Cầm khối: <strong>vàng ở trên, trắng ở dưới, xanh lá hướng về phía bạn</strong>. Kéo trên khối để xoay xem các mặt.</p>
+    <h1>Giải Rubik <select id="cubeType" aria-label="Loại khối Rubik"></select></h1>
+    <p class="hold" id="hold"></p>
   </div>
-  <div class="legend"><button type="button" class="tipbtn" style="background:#b58cff" aria-label="Bảng trigger nên học" aria-expanded="false" aria-controls="tipTr"><svg viewBox="0 0 24 24" width="22" height="22" style="display:block;margin:auto" aria-hidden="true"><path d="M13.5 2 4.5 13.5h6L9.5 22l10-12.5h-6.500z" fill="#17191d"/></svg></button>
+  <div class="legend" id="legend"><button type="button" class="tipbtn" style="background:#b58cff" aria-label="Bảng trigger nên học" aria-expanded="false" aria-controls="tipTr"><svg viewBox="0 0 24 24" width="22" height="22" style="display:block;margin:auto" aria-hidden="true"><path d="M13.5 2 4.5 13.5h6L9.5 22l10-12.5h-6.500z" fill="#17191d"/></svg></button>
     
     <div class="legbox" id="tipTr" hidden><table><caption>Trigger nên học</caption><thead><tr><th scope="col">Trigger</th><th scope="col">Các nước</th><th scope="col">Dùng để làm gì</th></tr></thead><tbody id="tipRows"></tbody></table>
     <p>Trong công thức F2L, OLL và PLL, mỗi trigger được tô đúng màu này. Có chữ (r) là cùng trigger nhưng xoay hai lớp bên phải.</p></div>
@@ -251,7 +254,9 @@ const GREY='#484c54';
 let PAL={...STD};
 try{const c=JSON.parse(localStorage.getItem('rubik3-colors')||'null');if(c)for(const k in STD)if(/^#[0-9a-f]{6}$/i.test(c[k]||''))PAL[k]=c[k]}catch(e){}
 function rot(v,ax,q){let[x,y,z]=v;q=((q%4)+4)%4;for(let i=0;i<q;i++){if(ax===0)[y,z]=[-z,y];else if(ax===1)[x,z]=[z,-x];else[x,y]=[-y,x]}return[x,y,z]}
-function solved(){const s=[];for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){const p=[x,y,z];if(!x&&!y&&!z)continue;for(const f in FN){const n=FN[f];if(p[0]*n[0]+p[1]*n[1]+p[2]*n[2]===1)s.push({p:[...p],n:[...n],c:COL[f],h:[...p]})}}return s}
+/* 3, or 2 for the 2x2: the same model with only the corners */
+let cubeSize=3;
+function solved(){const s=[];for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){const p=[x,y,z];if(!x&&!y&&!z||cubeSize===2&&!(x&&y&&z))continue;for(const f in FN){const n=FN[f];if(p[0]*n[0]+p[1]*n[1]+p[2]*n[2]===1)s.push({p:[...p],n:[...n],c:COL[f],h:[...p]})}}return s}
 const toks=str=>str.trim().split(/\s+/).filter(Boolean);
 /* Triggers written as one token in a formula. cls: keycap colour */
 const TRIGGER={Sexy:{name:'Sexy',moves:"R U R' U'",cls:'p'},SexyT:{name:'Sexy trái',moves:"F' U' F U",cls:'t'},SexyD:{name:'Sexy dưới',moves:"R' D' R D",cls:'p'}};
@@ -296,13 +301,13 @@ const twistSeq=c=>c.map(n=>Array(n).fill('SexyD').join(' ')+' U').join(' ');
 function twistCounts(setup){const s=apply(solved(),setup);const at=()=>s.find(t=>t.p.join()==='1,1,1'&&t.n.join()==='0,1,0').c;const out=[];
   for(let k=0;k<4;k++){let n=0;while(at()!=='Y'&&n<6){apply(s,'SexyD');n++}out.push(n);apply(s,'U')}return out}
 const Y13="F R U R' U' F' U R U R' U R U2 R'",Y5="R' F R' B2 R F' R' B2 R2 U R U' R U R U R U' R' U' R2";
-function buildTwist(counts){
+function buildTwist(counts,low='Hai tầng dưới',they='chúng'){
   const segs=[];let started=false;
   counts.forEach((n,i)=>{
-    if(n)segs.push([Array(n).fill('SexyD').join(' '),`Góc trên-trước-phải chưa có vàng ở trên → lặp Sexy dưới cho tới khi ô vàng quay lên (lần này ${n} lần).${started?'':' Hai tầng dưới trông như bị phá — cứ làm tiếp, cuối cùng chúng tự về.'}`]);
+    if(n)segs.push([Array(n).fill('SexyD').join(' '),`Góc trên-trước-phải chưa có vàng ở trên → lặp Sexy dưới cho tới khi ô vàng quay lên (lần này ${n} lần).${started?'':` ${low} trông như bị phá — cứ làm tiếp, cuối cùng ${they} tự về.`}`]);
     if(n)started=true;
     const skip=n?'':'Góc trên-trước-phải đã có vàng ở trên → bỏ qua. ';
-    segs.push(["U",skip+(i<3?"Chỉ xoay mặt trên (U) để đưa góc tiếp theo vào vị trí trên-trước-phải, giữ nguyên cách cầm khối.":"Xoay U lần cuối cho khớp màu. Hai tầng dưới đã tự về đúng chỗ — khối Rubik đã giải xong!")]);
+    segs.push(["U",skip+(i<3?"Chỉ xoay mặt trên (U) để đưa góc tiếp theo vào vị trí trên-trước-phải, giữ nguyên cách cầm khối.":`Xoay U lần cuối cho khớp màu. ${low} đã tự về đúng chỗ — khối Rubik đã giải xong!`)]);
   });
   return segs;
 }
@@ -607,7 +612,40 @@ const MINE={id:'m',tab:'Khối của bạn',title:'Khối của bạn',goal:'Tô
  how:['Chọn màu ở bảng bên dưới, rồi bấm vào ô trên sơ đồ để tô.','Bấm “Kiểm tra khối” để biết khối tô có hợp lệ không.','Dùng các nút dưới khối 3D (có cả Sexy, Sexy trái, Sexy dưới, y, z2) để xoay theo. “Hoàn tác” lùi nước vừa xoay.'],free:true,Y:'',mask:0,cases:[],tip:''};
 /* Notation and "Khối của bạn" are shared, so they appear under every method */
 const METHODS=[{id:'beginner',name:'Cách cơ bản',sub:'Beginner · 7 bước',steps:BEGINNER},{id:'cfop',name:'CFOP',sub:'Nâng cao · 4 bước',steps:CFOP}];
-const STEPS=[NOTATION,...METHODS.flatMap(m=>m.steps),MINE];
+/* 2x2, a first sample: corners only, solved with formulas the 3x3 beginner method already teaches */
+const NOTATION2={...NOTATION,id:'2n',
+ how:['Chọn một ký hiệu rồi bấm Phát để xem mặt đó xoay thế nào.','Khối 2x2 chỉ có 8 góc, không có cạnh và ô giữa. Mỗi lần xoay một mặt là xoay nửa khối.','Cách giải 2x2 chỉ xoay từng mặt, và dùng lại ba trigger của khối 3x3: Sexy (R U R\' U\'), Sexy trái (F\' U\' F U) và Sexy dưới (R\' D\' R D).'],
+ cases:NOTATION.cases.filter(c=>/^([UDLRFB]['2]?|Sexy.*)$/.test(c.name)).map(c=>c.segs[0][0]==='SexyD'?{...c,segs:[['SexyD',"R' D' R D — bốn nước liền một nhịp. Dùng ở Bước 3."]]}:c)};
+const TWO=[
+{id:'2-1',num:1,tab:'Tầng trắng',title:'2x2 · Bước 1 · Tầng trắng',goal:'Đưa 4 góc trắng xuống tầng dưới, hai góc cạnh nhau phải trùng màu bên hông.',
+ how:['Khối 2x2 không có ô giữa, nên hãy chọn một góc trắng bất kỳ làm mốc. Cầm khối sao cho góc đó nằm ở tầng dưới, màu trắng quay xuống.','Tìm góc trắng nằm cạnh nó: hai góc phải có chung một màu bên hông. Xoay D để đưa chỗ trống tới trước-phải, rồi xoay U để góc cần đưa vào nằm ngay trên chỗ trống.','Nhìn màu trắng của góc: quay sang phải → 1 lần Sexy; quay ra trước → 1 lần Sexy trái; quay lên trên → 3 lần Sexy.','Lặp lại cho đủ 4 góc.'],
+ Y:Y13,mask:2,cases:[
+ {name:'Trắng quay sang phải',segs:[["Sexy","Góc trắng–xanh lá–cam ở ngay trên chỗ trống trước-phải, màu trắng quay sang phải → 1 lần Sexy."]]},
+ {name:'Trắng quay ra trước',segs:[["SexyT","Màu trắng quay ra trước → 1 lần Sexy trái."]]},
+ {name:'Trắng quay lên trên',segs:[["Sexy","Màu trắng quay lên trên → 3 lần Sexy. Lần 1."],["Sexy","Lần 2."],["Sexy","Lần 3 — góc vào chỗ."]]},
+ {name:'Góc đúng chỗ nhưng xoay sai',segs:[["Sexy","Góc đã nằm ở trước-phải nhưng màu trắng chưa quay xuống → lặp Sexy. Lần 1 đẩy góc lên tầng trên."],["Sexy","Lần 2 đưa góc xuống lại, giờ màu trắng đã quay xuống."]]},
+ {name:'Ví dụ: đủ cả tầng',segs:[["Sexy","Mới có 1 góc làm mốc, ở dưới, phía sau bên phải. Góc cạnh nó đang ở ngay trên chỗ trống trước-phải, trắng quay sang phải → 1 lần Sexy."],["D U2","Xoay D để đưa chỗ trống tiếp theo tới trước-phải, rồi xoay U2 để góc hợp màu nằm ngay trên nó."],["SexyT","Màu trắng quay ra trước → 1 lần Sexy trái."],["D U2","Đưa chỗ trống cuối cùng tới trước-phải, rồi xoay U2 để góc trắng cuối nằm ngay trên nó."],["Sexy Sexy Sexy","Màu trắng quay lên trên → 3 lần Sexy. Xong tầng trắng!"]]}],
+ tip:'Góc trắng nằm sai chỗ ở tầng dưới: đưa nó tới trước-phải rồi làm Sexy một lần để đẩy nó lên tầng trên, sau đó giải như bình thường.'},
+{id:'2-2',num:2,tab:'Góc đúng chỗ',title:'2x2 · Bước 2 · Đặt góc vàng đúng chỗ',goal:'Đưa 4 góc vàng về đúng vị trí. Chưa cần vàng quay lên — chỉ cần đúng chỗ.',
+ how:['“Góc đúng chỗ” = hai màu không phải vàng của nó giống hai màu bên hông của góc trắng ngay dưới nó (góc có thể đang bị xoay lệch, không sao).','Xoay U cho tới khi có đúng 1 góc đúng chỗ. Nếu cả 4 góc đúng chỗ thì xong bước này.','Góc đó ở trên-trước-phải → làm: U · R · U\' · L\' · U · R\' · U\' · L. Chưa xong thì làm thêm 1 lần.','Góc đó ở vị trí khác → xoay U đưa nó tới trên-trước-phải, làm công thức 1 hoặc 2 lần, rồi xoay U ngược lại.','Xoay U kiểu nào cũng không có đúng 1 góc → làm công thức 1 lần từ đâu cũng được, rồi tìm lại.'],
+ Y:inv(twistSeq([2,4,0,0])),mask:0,cases:[
+ {name:'1 góc đúng chỗ · làm 1 lần',segs:[[NK,"Chỉ góc trên-trước-phải đúng chỗ. Giữ nó ở đó, làm công thức: góc này đứng yên, 3 góc kia xoay vòng."]]},
+ {name:'1 góc đúng chỗ · làm 2 lần',segs:[[NK,"Chỉ góc trên-trước-phải đúng chỗ → làm công thức."],[NK,"3 góc kia xoay vòng nhưng chưa tới chỗ → làm thêm 1 lần, giữ nguyên cách cầm."]]},
+ {name:'Phải xoay U trước',segs:[["U","Đang có 2 góc đúng chỗ. Xoay U: giờ chỉ còn góc trên-trước-phải đúng chỗ."],[NK,"Làm công thức — cả 4 góc đúng chỗ."]]},
+ {name:'Góc đúng chỗ ở vị trí khác',segs:[["U","Chỉ góc sau-phải đúng chỗ. Xoay U để đưa nó tới trên-trước-phải. Màu tạm lệch, lát nữa sẽ xoay lại."],[NK,"Làm công thức."],["U'","Xoay U' trở lại — 4 góc đúng chỗ."]]},
+ {name:'Không lúc nào có đúng 1 góc',segs:[[NK,"Xoay U thử cả 4 hướng: lúc thì 2 góc chéo nhau đúng chỗ, lúc thì không góc nào → làm công thức 1 lần từ đâu cũng được."],["U'","Xoay U để tìm lại: giờ chỉ góc trên-trước-phải đúng chỗ."],[NK,"Làm công thức — cả 4 góc đúng chỗ."]]}],
+ tip:'Công thức này giống Bước 6 của khối 3x3. Cách nhớ: U – phải lên – U ngược – trái lên – U – phải xuống – U ngược – trái xuống.'},
+{id:'2-3',num:3,last:true,tab:'Xoay góc vàng',title:'2x2 · Bước 3 · Xoay góc vàng (bước cuối)',goal:'Các góc đã đúng chỗ, giờ xoay chúng cho ô vàng quay lên — chỉ bằng Sexy dưới và U. Xong là giải được cả khối.',
+ how:['Giữ vàng ở trên. Nhìn góc trên-trước-phải: ô vàng chưa quay lên thì lặp Sexy dưới (R\' D\' R D) cho tới khi quay lên (2 hoặc 4 lần).','Chỉ xoay mặt trên U để đưa góc tiếp theo vào chỗ đó, không đổi cách cầm. Lặp lại cho đủ 4 góc.','Giữa chừng tầng dưới trông như bị phá — xong góc cuối là tự về. Luôn làm trọn cả 4 nước của Sexy dưới, đừng dừng giữa chừng.','Xoay U lần cuối cho khớp màu.'],
+ Y:'',mask:0,cases:BEGINNER[6].cases.map(c=>({...c,segs:buildTwist(twistCounts(c.setup),'Tầng dưới','nó')})),
+ tip:'Bước này giống hệt Bước 7 của khối 3x3. Các tình huống chỉ là ví dụ, cách làm luôn giống nhau.'}
+];
+/* Cube types in the title's dropdown. To add one, add it here (sizes other than 2 and 3 also need their own 3D layout) */
+const CUBES=[
+ {name:'3x3',size:3,methods:METHODS,notation:NOTATION,mine:MINE,hold:'Cầm khối: <strong>vàng ở trên, trắng ở dưới, xanh lá hướng về phía bạn</strong>. Kéo trên khối để xoay xem các mặt.'},
+ {name:'2x2',size:2,methods:[{id:'two',name:'Cách cơ bản',sub:'Bản mẫu · 3 bước',steps:TWO}],notation:NOTATION2,hold:'Cầm khối: <strong>vàng ở trên, trắng ở dưới</strong>. Kéo trên khối để xoay xem các mặt.'}];
+const cubeSteps=c=>[c.notation,...c.methods.flatMap(m=>m.steps),c.mine].filter(Boolean);
+const STEPS=CUBES.flatMap(cubeSteps);
 
 /* ---------- Mask ---------- */
 function shown(t,mask){
@@ -641,7 +679,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const b=tipBtns.find(b=>b.getAttribute('aria-expanded')==='true');if(b){showTip(null);b.focus()}});
 addEventListener('resize',()=>showTip(tipBtns.find(b=>b.getAttribute('aria-expanded')==='true')||null));
 const fig=$('fig');
-let movingM='',moving=-1,greyOn=true,state=solved(),method=METHODS[0],step=BEGINNER[0],cas=null,flat=[],idx=0,playing=false,speed=600,hist=[];
+let movingM='',moving=-1,greyOn=true,state=solved(),cube=null,method=METHODS[0],step=BEGINNER[0],cas=null,flat=[],idx=0,playing=false,speed=600,hist=[];
 let renderer,scene,camera,world,pivot,cubies=[],slots=new Map(),anim=null,queue=[];
 const SLOTKEYS=[];
 const HOME={x:0.38,y:-0.62};
@@ -713,7 +751,7 @@ function aimArrow(ax,ly,q){
   const x=(faceOn?new THREE.Vector3(1,0,0).applyQuaternion(world.quaternion.clone().invert()):eye).projectOnPlane(z).normalize();
   x.applyAxisAngle(z,(faceOn?0.25:ARROW.lead)-ARROW.arc);
   arrow.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,new THREE.Vector3().crossVectors(z,x),z));
-  arrow.position.set(0,0,0).setComponent(ax,Array.isArray(ly)?(ly[0]+ly[1])/2:ly||0);
+  arrow.position.set(0,0,0).setComponent(ax,(Array.isArray(ly)?(ly[0]+ly[1])/2:ly||0)*(cubeSize===2?0.75:1));
 }
 function loop(now){
   if(viewT){world.rotation.x+=(viewT.x-world.rotation.x)*0.15;world.rotation.y+=(viewT.y-world.rotation.y)*0.15;if(Math.abs(viewT.x-world.rotation.x)+Math.abs(viewT.y-world.rotation.y)<0.002)viewT=null}
@@ -730,9 +768,14 @@ function startAnim(job){
   const dur=(m.includes('2')?1.45:1)*(ly===null?1.3:1)*(job.live||(job.fast?120:speed*0.75));
   anim={m,axis:'xyz'[ax],ang:q*Math.PI/2,t0:performance.now(),dur,done:job.done};
 }
+/* On the 2x2 the corners are drawn half as big again and moved in, so they fill the same space */
+function placeCubie(c){
+  const p=c.userData.p,two=cubeSize===2;
+  c.position.set(...p).multiplyScalar(two?0.75:1);c.rotation.set(0,0,0);c.scale.setScalar(two?1.5:1);c.visible=!two||p.every(v=>v);
+}
 function endAnim(){
   const a=anim;anim=null;
-  for(const c of [...pivot.children]){world.attach(c);const[x,y,z]=c.userData.p;c.position.set(x,y,z);c.rotation.set(0,0,0)}
+  for(const c of [...pivot.children]){world.attach(c);placeCubie(c)}
   pivot.rotation.set(0,0,0);turn(state,a.m);paint();a.done&&a.done();
 }
 function flush(){moving=-1;const late=queue.filter(j=>j.live||!step.free);queue=[];if(anim){pivot.rotation[anim.axis]=anim.ang;anim.done=null;endAnim()}if(late.length){for(const j of late)turn(state,j.m);paint()}}
@@ -800,19 +843,33 @@ const card=(c,i)=>`<button data-i="${i}" class="card">${picture(c)}<b>${esc(c.na
 /* ---------- Lesson UI ---------- */
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderTabs(){
-  $('methods').innerHTML=METHODS.map(m=>`<button data-id="${m.id}" aria-pressed="${m===method}">${m.name}<small>${m.sub}</small></button>`).join('');
-  $('tabs').innerHTML=[NOTATION,...method.steps,MINE].map(s=>`<button role="tab" aria-selected="${s===step}" data-id="${s.id}">${s.num?`<b>${s.num}</b>`:''}${s.tab}</button>`).join('')}
+  $('methods').innerHTML=cube.methods.map(m=>`<button data-id="${m.id}" aria-pressed="${m===method}">${m.name}<small>${m.sub}</small></button>`).join('');
+  $('tabs').innerHTML=[cube.notation,...method.steps,cube.mine].filter(Boolean).map(s=>`<button role="tab" aria-selected="${s===step}" data-id="${s.id}">${s.num?`<b>${s.num}</b>`:''}${s.tab}</button>`).join('')}
 const lastStep={};
+function setCube(c){
+  cube=c;cubeSize=c.size;method=c.methods[0];
+  try{const id=localStorage.getItem(`rubik${c.size}-method`);method=c.methods.find(m=>m.id===id)||method;localStorage.setItem('rubik-cube',c.name)}catch(e){}
+  cubies.forEach(placeCubie);
+  $('cubeType').value=c.name;document.title='Giải Rubik '+c.name;$('hold').innerHTML=c.hold;
+  $('legend').style.display=c.size===3?'':'none'; // the CFOP trigger table and the smart cube are for the 3x3
+}
+/* Open a cube type on the tab last used there */
+function openCube(c){
+  let id='';try{id=localStorage.getItem(`rubik${c.size}-tab`)}catch(e){}
+  selectStep(cubeSteps(c).find(s=>s.id===id)||c.methods[0].steps[0]);
+}
 function selectMethod(m){
-  method=m;try{localStorage.setItem('rubik3-method',m.id)}catch(e){}
-  const shared=step===NOTATION||step===MINE;
+  method=m;try{localStorage.setItem(`rubik${cube.size}-method`,m.id)}catch(e){}
+  const shared=step===cube.notation||step===cube.mine;
   if(shared)renderTabs();else selectStep(lastStep[m.id]||m.steps[0]);
 }
 function selectStep(s){
-  const own=METHODS.find(m=>m.steps.includes(s));if(own){method=own;lastStep[own.id]=s}
   if(step&&step.free)saveMine();
-  flush();playing=false;step=s;renderTabs();
-  try{localStorage.setItem('rubik3-tab',s.id)}catch(e){}
+  flush();playing=false;step=s;
+  const c=CUBES.find(c=>cubeSteps(c).includes(s));if(c!==cube)setCube(c);
+  const own=c.methods.find(m=>m.steps.includes(s));if(own){method=own;lastStep[own.id]=s}
+  renderTabs();
+  try{localStorage.setItem(`rubik${c.size}-tab`,s.id)}catch(e){}
   $('tTitle').textContent=s.title;$('tGoal').textContent=s.goal;
   $('tHow').innerHTML=s.how.map(t=>`<li>${esc(t)}</li>`).join('');
   $('tTip').textContent=s.tip||'';
@@ -960,7 +1017,9 @@ $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 });
 
 /* ---------- Events ---------- */
-$('methods').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const id=b.dataset.id;selectMethod(METHODS.find(m=>m.id===id));$('methods').querySelector(`[data-id="${id}"]`).focus()}});
+$('cubeType').innerHTML=CUBES.map(c=>`<option>${c.name}</option>`).join('');
+$('cubeType').onchange=e=>openCube(CUBES.find(c=>c.name===e.target.value));
+$('methods').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const id=b.dataset.id;selectMethod(cube.methods.find(m=>m.id===id));$('methods').querySelector(`[data-id="${id}"]`).focus()}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)selectStep(STEPS.find(s=>s.id===b.dataset.id))});
 $('tCases').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selectCase(+b.dataset.i);
   if(step.groups)(matchMedia('(max-width:860px)').matches?$('fig'):$('tSteps')).scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
@@ -976,7 +1035,7 @@ $('back').onclick=()=>setView(HOME.x,HOME.y+Math.PI);
 document.querySelectorAll('.speed button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.speed button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 $('grey').onchange=e=>{greyOn=e.target.checked;paint()};
 document.addEventListener('keydown',e=>{
-  if(e.target.closest('input,textarea')||step.free)return;
+  if(e.target.closest('input,textarea,select')||step.free)return;
   if(e.key===' '){e.preventDefault();togglePlay()}
   else if(e.key==='ArrowRight'){playing=false;flush();next()}
   else if(e.key==='ArrowLeft'){playing=false;flush();prev()}
@@ -985,9 +1044,8 @@ document.addEventListener('keydown',e=>{
 
 renderPal();
 init3d();
-let startId='1';try{startId=localStorage.getItem('rubik3-tab')||'1'}catch(e){}
-try{const id=localStorage.getItem('rubik3-method');method=METHODS.find(m=>m.id===id)||method}catch(e){}
-selectStep(STEPS.find(s=>s.id===startId)||method.steps[0]);
+let startCube='';try{startCube=localStorage.getItem('rubik-cube')}catch(e){}
+openCube(CUBES.find(c=>c.name===startCube)||CUBES[0]);
 const copy=s=>s.map(t=>({...t,p:[...t.p],n:[...t.n],h:[...t.h]}));
 window.RubikView={turn,copy,invert:invM,state:()=>state,isMine:()=>!!step.free,
   openMine(){if(!step.free)selectStep(STEPS.find(s=>s.free))},
@@ -1001,6 +1059,6 @@ window.RubikView={turn,copy,invert:invM,state:()=>state,isMine:()=>!!step.free,
   message:msg};
 }
 </script>
-<script type="module" src="live.js?v=2"></script>
+<script type="module" src="live.js?v=3"></script>
 </body>
 </html>
