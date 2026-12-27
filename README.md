@@ -1,0 +1,59 @@
+# Giải Rubik 3x3
+
+A web page for learning to solve the 3x3 Rubik's cube on an animated 3D cube. It can also connect to a Xiaomi/Giiker smart cube over Bluetooth, so the 3D cube follows the turns you make by hand.
+
+**Open it: <https://macedonia21.github.io/rubik-live/>**
+
+The page is in Vietnamese. For how to use it, see the [Vietnamese user guide](HuongDanSuDung.md).
+
+## What it does
+
+- **Beginner method:** 7 steps that only turn single faces.
+- **CFOP:** Cross, F2L (41 cases), OLL (57) and PLL (21). A small set of basic formulas in each of F2L, OLL and PLL is enough to solve every case in that step.
+- **Practice from a solved cube:** setup moves for each F2L, OLL and PLL case.
+- **Your own cube:** paint the 3D cube to match yours, check that it is valid, and turn it on screen. The page does not work out a solution for it.
+- **Smart cube:** the 3D cube follows a connected Xiaomi/Giiker cube in the "Khối của bạn" tab. GAN cubes are not supported.
+
+## Run it locally
+
+There is nothing to install or build. You need Python, or any other static file server:
+
+```powershell
+python -m http.server 8125 --bind 127.0.0.1
+```
+
+Then open <http://localhost:8125>. Opening `index.html` directly from disk shows the lessons, but the smart cube connection does not load.
+
+Connecting a cube uses Web Bluetooth, so it needs Chrome or Edge.
+
+## Tests
+
+With Node.js 22.7 or later:
+
+```powershell
+node --test
+```
+
+This checks the cube model, the reading of smart cube messages, and that every formula does what its lesson says.
+
+To test the connection in a browser without a real cube, open the local page and run this in the console. It uses a simulated cube and prints a PASS or FAIL line for each check:
+
+```js
+(await import('/live-check.js')).run().then(console.log)
+```
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | The page, its lessons and the 3D cube, with Three.js included |
+| `live.js` | Connects the smart cube and keeps the 3D cube in step with it |
+| `giiker.js` | Reads Xiaomi/Giiker messages |
+| `cube-model.js` | Cube layouts, turns and tracking |
+| `fake-cube.js` | Simulated smart cube for the tests |
+| `live-check.js` | Connection test that runs in the browser |
+| `*.test.js` | Node tests |
+
+## Publishing
+
+GitHub Pages serves the `main` branch, so every push to `main` updates the live page.
