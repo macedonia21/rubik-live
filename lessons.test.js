@@ -171,7 +171,7 @@ test('2x2 examples: each starts with the earlier steps done, finishes its own st
 test('2x2 step 1: the white sticker faces the way the text says before each insert', () => {
   const facing = { Sexy: '1,0,0', SexyT: '0,0,1', 'Sexy Sexy Sexy': '0,1,0' };
   const white = s => s.find(t => t.c === 'W' && t.p.join() === '1,1,1')?.n.map(v => v + 0).join();
-  const [side, front, up, twisted, whole] = TWO[0].cases;
+  const [side, front, up, twisted, swapped, whole] = TWO[0].cases;
   assert.equal(white(start2(TWO[0], side)), facing.Sexy);
   assert.equal(white(start2(TWO[0], front)), facing.SexyT);
   assert.equal(white(start2(TWO[0], up)), '0,1,0');
@@ -192,4 +192,22 @@ test('2x2 step 2: the corners in place before each move are the ones the text na
   });
   const s = start2(TWO[1], TWO[1].cases[4]);
   for (let k = 0; k < 4; k++) { assert.notEqual(fitting(s).length, 2); apply(s, 'U'); }
+});
+test('2x2 step 1: a full white face with its two front corners swapped', () => {
+  const c = TWO[0].cases[4], s = start2(TWO[0], c), home = (x, z) => s.find(t => t.c === 'W' && t.p.join() === [x, -1, z].join()).h.join();
+  assert.ok(s.filter(t => t.n[1] === -1).every(t => t.c === 'W'));
+  assert.deepEqual([home(1, 1), home(-1, 1), home(1, -1), home(-1, -1)], ['-1,-1,1', '1,-1,1', '1,-1,-1', '-1,-1,-1']);
+  const white = () => s.find(t => t.c === 'W' && t.p.join() === '1,1,1').n.map(v => v + 0).join();
+  apply(s, 'Sexy D'); assert.equal(white(), '0,0,1');
+  apply(s, "SexyT D'"); assert.equal(white(), '1,0,0');
+});
+test('2x2 step 3 works when step 2 ends without its last U', () => {
+  for (const c of TWO[2].cases) for (const off of ['', 'U', 'U2', "U'"]) {
+    const s = apply(apply(corners(), c.setup), off);
+    for (let k = 0; k < 4; k++) {
+      for (let n = 0; n < 6 && s.find(t => t.p.join() === '1,1,1' && t.n[1] === 1).c !== 'Y'; n++) apply(s, 'SexyD');
+      apply(s, 'U');
+    }
+    assert.ok(['', 'U', 'U', 'U'].some(u => oneColour(apply(s, u), () => true)), c.name + ' ' + off);
+  }
 });
