@@ -229,6 +229,7 @@ main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;p
     .dot.ok{background:#1fa055}.dot.bad{background:#d8412f}.dot.wait{background:var(--yel)}
     .live .tip{display:block;margin-top:10px}.live summary{cursor:pointer;margin-top:12px;min-height:32px;font-size:14px}.live pre{margin:10px 0 0;max-height:260px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
     .live [hidden]{display:none!important}
+    .gan{margin-top:14px}.gan label{font-weight:600}.gan input{flex:1 1 200px;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:16px ui-monospace,Consolas,monospace}
     .live .msg{display:block;margin-top:12px}.row button:disabled,.pad button:disabled{opacity:.4;cursor:default}
     </style>
     <div class="live">
@@ -238,6 +239,11 @@ main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;p
         <button id="liveAll">Hiện mọi thiết bị</button>
         <button id="liveSync" hidden>Khối của tôi đã giải xong</button>
       </div>
+      <form id="ganForm" class="gan" hidden>
+        <label for="ganMac">Địa chỉ MAC của khối GAN</label>
+        <div class="row"><input id="ganMac" type="text" placeholder="AB:12:34:56:78:9A" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go">Tiếp tục</button></div>
+        <p class="tip">Xem địa chỉ này trong app của GAN trên điện thoại. Trang sẽ nhớ nó trên trình duyệt này. Sau khi xem, hãy đóng app và tắt Bluetooth trên điện thoại.</p>
+      </form>
       <div class="msg ok" id="liveSolved" hidden>Khối đã được giải hoàn toàn!</div>
       <p class="tip">Tắt Bluetooth trên điện thoại trước khi kết nối. Nếu màu trên khối 3D không giống khối thật: giải xong khối rồi bấm “Khối của tôi đã giải xong”, hoặc tô màu bên dưới rồi bấm “Kiểm tra khối”.</p>
       <details id="diag"><summary>Chẩn đoán (diagnostic)</summary>
@@ -1128,6 +1134,6 @@ window.RubikView={turn,copy,invert:invM,state:()=>state,isMine:()=>!!step.free,
   message:msg};
 }
 </script>
-<script type="module" src="live.js?v=3"></script>
+<script type="module" src="live.js?v=5"></script>
 </body>
 </html>

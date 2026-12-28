@@ -172,13 +172,21 @@ Trang chỉ kiểm tra khối và cho bạn xoay thử, chưa tự tìm lời gi
 
 ## 10. Kết nối khối thật qua Bluetooth
 
-Trang hiện hỗ trợ khối thông minh **Xiaomi/Giiker**. Khối GAN chưa được hỗ trợ.
+Trang hiện hỗ trợ khối thông minh **Xiaomi/Giiker** và **GAN i Carry 4**. Các khối GAN khác chưa được thử.
 
 1. Mở trang bằng Chrome hoặc Edge và bật Bluetooth trên máy tính.
 2. Tắt Bluetooth trên điện thoại, để điện thoại không giữ kết nối với khối.
 3. Xoay khối vài nước để khối không ngủ.
 4. Bấm **Kết nối khối thật**, rồi chọn khối trong cửa sổ của trình duyệt.
 5. Khi trang báo **Đã kết nối**, hãy xoay khối thật: khối 3D sẽ xoay theo.
+
+**Với khối GAN**, trang cần địa chỉ MAC của khối để đọc dữ liệu. Nếu trang hỏi, hãy nhập địa chỉ rồi bấm **Tiếp tục**. Trang sẽ nhớ địa chỉ này trên trình duyệt đó. Để tìm địa chỉ:
+
+1. Mở `edge://bluetooth-internals` (Edge) hoặc `chrome://bluetooth-internals` (Chrome).
+2. Chọn **Devices**, bấm **Start Scan** và tìm khối có tên bắt đầu bằng `GANic4`.
+3. Chép dòng **Address**, ví dụ `AB:12:34:56:78:9A`.
+
+GAN i Carry 4 không có con quay hồi chuyển, nên khối 3D xoay theo từng nước nhưng không nghiêng theo tay bạn.
 
 **Nếu màu trên khối 3D không giống khối thật**, chọn một trong hai cách:
 
@@ -193,6 +201,8 @@ Khi đang kết nối, các nút xoay từng mặt trên màn hình bị khoá �
 |---|---|
 | Trang không mở được | Kiểm tra cửa sổ terminal còn chạy lệnh `python` không, rồi tải lại trang |
 | Báo trình duyệt không hỗ trợ Bluetooth | Mở trang bằng Chrome hoặc Edge |
+| Báo Bluetooth chỉ dùng được trên https hoặc localhost | Mở trang bằng địa chỉ `https` hoặc `localhost`, không dùng địa chỉ IP |
+| Báo địa chỉ MAC có thể sai | Kiểm tra lại địa chỉ ở mục 10, rồi nhập lại |
 | Không thấy khối trong danh sách | Xoay khối để đánh thức, tắt Bluetooth trên điện thoại, rồi bấm **Hiện mọi thiết bị** |
 | Khối bị ngắt kết nối | Khối có thể đang ngủ. Xoay khối rồi bấm **Kết nối lại** |
 | Màu trên màn hình không khớp | Đồng bộ lại như ở [mục 10](#10-kết-nối-khối-thật-qua-bluetooth) |

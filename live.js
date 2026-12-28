@@ -1,19 +1,21 @@
 // Connects the real cube and keeps the page's 3D cube in step with it.
 import { CUBE_SERVICE, CUBE_CHARACTERISTIC, parseMessage } from './giiker.js';
 import { PLACES, SOLVED, Tracker, placeIndex } from './cube-model.js';
+import { ASK_LAYOUT, GAN_COMMAND, GAN_COMPANIES, GAN_SERVICE, GAN_STATE, GanCipher, GanTracker, cleanMac, isGan, macFromAdvert, readMessage } from './gan.js';
 
 const V = window.RubikView, $ = id => document.getElementById(id);
-const XIAOMI = 0x038f, BASE_KEY = 'rubik3-live-base';
+const XIAOMI = 0x038f, MAC_KEY = 'rubik3-gan-mac';
+const baseKey = d => isGan(d.name) ? 'rubik3-live-base-gan' : 'rubik3-live-base';
 const COLOUR = { U: 'Y', D: 'W', F: 'G', B: 'B', R: 'O', L: 'R' };          // page face -> sticker colour
 const FACE_OF = { Y: 'U', W: 'D', G: 'F', B: 'B', O: 'R', R: 'L' };
 let device = null, tracker = null, connected = false, busy = false, painting = false, missed = false, leaving = false;
 
 const isCentre = t => t.p.filter(v => v === 0).length === 2;
-function loadBase() {
-  try { const b = JSON.parse(localStorage.getItem(BASE_KEY)); if (Array.isArray(b) && b.length === 54 && new Set(b).size === 54 && b.every(v => SOLVED.includes(v))) return b; } catch {}
+function loadBase(d) {
+  try { const b = JSON.parse(localStorage.getItem(baseKey(d))); if (Array.isArray(b) && b.length === 54 && new Set(b).size === 54 && b.every(v => SOLVED.includes(v))) return b; } catch {}
   return SOLVED;
 }
-function saveBase() { try { localStorage.setItem(BASE_KEY, JSON.stringify(tracker.base)); } catch {} }
+function saveBase() { try { localStorage.setItem(baseKey(device), JSON.stringify(tracker.base)); } catch {} }
 
 const stickersOf = layout => layout.map((home, i) => ({ p: [...PLACES[i].p], n: [...PLACES[i].n], c: COLOUR[PLACES[home].face], h: [...PLACES[home].p] }));
 
@@ -64,7 +66,7 @@ function note(text) {
 }
 let polling = false;
 setInterval(async () => {
-  if (!connected || !$('diag').open || polling) return;
+  if (!connected || isGan(device.name) || !$('diag').open || polling) return; // a GAN cube sends its position every second by itself
   polling = true;
   const ch = device.cubeListener.ch;
   try {
@@ -78,6 +80,12 @@ setInterval(async () => {
 }, 1000);
 let lastState = '', lastHex = '';
 
+function onGanTurn(message) {
+  const { moves, jumped } = tracker.update(message);
+  if (message.move || jumped) note(`${message.move ? 'turn #' + message.serial + ' ' + message.move : 'position differs'} | screen ${jumped ? 'REDRAW' : moves.join(' ') || 'no change'}`);
+  show(moves, jumped);
+}
+
 function onTurn(raw, source = 'event') {
   const message = parseMessage(raw);
   if (!message) { note(source + ' UNREADABLE ' + hex(raw)); return; }
@@ -85,6 +93,9 @@ function onTurn(raw, source = 'event') {
   lastState = message.state.join();
   if (hex(raw) !== lastHex) note(source + ' ' + hex(raw) + ' | cube says ' + (message.recent.join(' ') || '-') + ' | screen ' + (jumped ? 'REDRAW' : moves.join(' ') || 'no change') + (tracker.usesMovesOnly ? ' | turns only' : ''));
   lastHex = hex(raw);
+  show(moves, jumped);
+}
+function show(moves, jumped) {
   if (!V.isMine()) { if (moves.length || jumped) missed = true; return; }
   if (jumped) {
     if (painting) V.message(false, 'Mất tín hiệu vài nước xoay. Hãy tô lại từ đầu.');
@@ -111,23 +122,68 @@ async function openGatt(d) {
 }
 const bytes = v => new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
 
-async function connect(options) {
+/* ---------- GAN: its messages can only be read with the cube's MAC address ---------- */
+let waitingForMac = null;
+function savedMacs() { try { return JSON.parse(localStorage.getItem(MAC_KEY)) || {}; } catch { return {}; } }
+function saveMac(d, mac) { try { localStorage.setItem(MAC_KEY, JSON.stringify({ ...savedMacs(), [d.name]: mac || undefined })); } catch {} }
+// Chrome only tells pages the address when its experimental web features are on
+const canHearAdverts = () => typeof window.BluetoothDevice?.prototype.watchAdvertisements === 'function';
+function announcedMac(d) {
+  if (!canHearAdverts()) return null;
+  return new Promise(done => {
+    const stop = new AbortController(), end = mac => { clearTimeout(timer); d.removeEventListener('advertisementreceived', heard); stop.abort(); done(mac); };
+    const heard = e => end(macFromAdvert(e.manufacturerData)), timer = setTimeout(end, 6000, null);
+    d.addEventListener('advertisementreceived', heard);
+    d.watchAdvertisements({ signal: stop.signal }).catch(() => end(null));
+  });
+}
+function askMac(d, text) {
+  waitingForMac = d; $('ganForm').hidden = false; $('ganMac').value = savedMacs()[d.name] || ''; $('ganMac').focus();
+  status('wait', text);
+}
+// Listens to the cube -> its first position. Later messages go to `heard`.
+async function openGan(d, server, mac, heard) {
+  let service;
+  try { service = await server.getPrimaryService(GAN_SERVICE); }
+  catch (e) { if (e.name !== 'NotFoundError') throw e; throw new Error('Loại khối GAN này chưa được hỗ trợ. Trang hiện chỉ đọc được GAN i Carry 4.'); }
+  const ch = await service.getCharacteristic(GAN_STATE), cipher = new GanCipher(mac);
+  let first, waiting = new Promise(done => { first = done; });
+  const listener = e => {
+    const message = readMessage(cipher.decrypt(bytes(e.target.value)));
+    if (!message) return;
+    if (!first) heard(message);
+    else if (message.layout) { first(message); first = null; }
+  };
+  if (d.cubeListener) d.cubeListener.ch.removeEventListener('characteristicvaluechanged', d.cubeListener.listener);
+  ch.addEventListener('characteristicvaluechanged', listener);
+  d.cubeListener = { ch, listener };
+  await ch.startNotifications();
+  // It sends its position every second anyway, so a refused request doesn't matter
+  service.getCharacteristic(GAN_COMMAND).then(c => c.writeValue(cipher.encrypt(ASK_LAYOUT))).catch(() => {});
+  return Promise.race([waiting, new Promise(done => setTimeout(done, 5000, null))]);
+}
+
+async function connect(options, chosen) {
   V.openMine();
+  if (!window.isSecureContext) { status('bad', 'Trình duyệt chỉ cho dùng Bluetooth trên địa chỉ https hoặc localhost. Hãy mở trang bằng một trong hai địa chỉ đó.'); return; }
   if (!navigator.bluetooth) { status('bad', 'Trình duyệt này không hỗ trợ Bluetooth. Hãy mở trang bằng Chrome hoặc Edge.'); return; }
   busy = true; leaving = false; controls();
-  let d = options ? null : device;
+  let d = chosen || (options ? null : device);
+  waitingForMac = null; $('ganForm').hidden = true;
   try {
     if (!d) {
-      status('wait', 'Chọn khối Rubik trong cửa sổ của trình duyệt…');
-      d = await navigator.bluetooth.requestDevice({ ...options, optionalServices: [CUBE_SERVICE] });
+      status('wait', 'Chọn khối Rubik trong cửa sổ của trình duyệt (thường hiện ngay dưới thanh địa chỉ)…');
+      d = await navigator.bluetooth.requestDevice({ ...options, optionalServices: [CUBE_SERVICE, GAN_SERVICE],
+        ...(canHearAdverts() && { optionalManufacturerData: GAN_COMPANIES }) }); // only needed to read a GAN cube's address from its announcements
       d.addEventListener('gattserverdisconnected', () => { if (d === device) lost(); });
     }
     status('wait', 'Đang kết nối… Hãy xoay khối để khối không ngủ.');
+    if (isGan(d.name)) { await connectGan(d); return; }
     const server = await openGatt(d);
     let ch;
     try { ch = await (await server.getPrimaryService(CUBE_SERVICE)).getCharacteristic(CUBE_CHARACTERISTIC); }
     catch (e) { if (e.name !== 'NotFoundError') throw e; throw new Error('Thiết bị này không phải khối Rubik Xiaomi/Giiker.'); }
-    const t = new Tracker(loadBase());
+    const t = new Tracker(loadBase(d));
     // Turns made while we are still reading the layout wait here
     let early = [];
     const listener = e => { const b = Uint8Array.from(bytes(e.target.value)); early ? early.push(b) : onTurn(b); };
@@ -151,17 +207,42 @@ async function connect(options) {
     else { status('bad', 'Không kết nối được: ' + e.message); try { d?.gatt.disconnect(); } catch {} }
   } finally { busy = false; controls(); showSolved(); }
 }
+async function connectGan(d) {
+  const mac = savedMacs()[d.name] || await announcedMac(d);
+  if (!mac) { askMac(d, 'Khối GAN cần địa chỉ MAC để đọc dữ liệu. Hãy nhập địa chỉ bên dưới.'); return; }
+  const server = await openGatt(d), t = new GanTracker(loadBase(d));
+  let early = [];
+  const first = await openGan(d, server, mac, m => { early ? early.push(m) : onGanTurn(m); });
+  if (!d.gatt.connected) throw new Error('Khối đã ngắt kết nối. Hãy xoay khối rồi thử lại.');
+  if (!first) {
+    d.gatt.disconnect();
+    askMac(d, 'Đã kết nối nhưng không đọc được dữ liệu. Địa chỉ MAC có thể sai: hãy kiểm tra rồi thử lại.');
+    return;
+  }
+  saveMac(d, mac);
+  device = d; tracker = t; connected = true; t.start(first);
+  note('CONNECTED ' + d.name);
+  redraw();
+  const waiting = early; early = null; waiting.forEach(onGanTurn);
+  status('ok', 'Đã kết nối. Xoay khối thật, khối 3D sẽ xoay theo.');
+}
 function lost() {
   if (!connected) return;
   connected = false; painting = false; controls(); showSolved();
   status(leaving ? 'off' : 'bad', leaving ? 'Đã ngắt kết nối.' : 'Khối đã ngắt kết nối (có thể đang ngủ). Xoay khối rồi bấm “Kết nối lại”.');
 }
 const FILTERS = { filters: [{ manufacturerData: [{ companyIdentifier: XIAOMI }] }, { services: [CUBE_SERVICE] },
-  { namePrefix: 'Gi' }, { namePrefix: 'Mi Smart' }, { namePrefix: 'Hi-' }] };
+  { namePrefix: 'Gi' }, { namePrefix: 'Mi Smart' }, { namePrefix: 'Hi-' }, { namePrefix: 'GAN' }] };
 
 $('liveConnect').onclick = () => {
   if (connected) { leaving = true; device.gatt.disconnect(); }
   else connect(device ? null : FILTERS);
+};
+$('ganForm').onsubmit = e => {
+  e.preventDefault();
+  const mac = cleanMac($('ganMac').value), d = waitingForMac;
+  if (!mac) { status('bad', 'Địa chỉ MAC phải có 12 ký tự 0–9 và A–F, ví dụ AB:12:34:56:78:9A.'); return; }
+  if (d) { saveMac(d, mac); connect(null, d); }
 };
 $('liveAll').onclick = () => connect({ acceptAllDevices: true });
 $('liveTop').onclick = () => { if (connected) V.openMine(), returned(); else connect(device ? null : FILTERS); };
