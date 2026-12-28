@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 const page = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 const code = page.slice(page.indexOf('/* ---------- Cube model (stickers)'), page.indexOf('/* ---------- Mask ---------- */'));
-const { STEPS, BEGINNER, TWO, CFOP, PLL, OLL, F2L, splitTriggers, topMap, solved, apply, inv, moves } = new Function('localStorage',
-  code + ';return {STEPS,BEGINNER,TWO,CFOP,PLL,OLL,F2L,splitTriggers,topMap,solved,apply,inv,moves}')({ getItem: () => null });
+const { STEPS, BEGINNER, TWO, CFOP, PLL, OLL, F2L, splitTriggers, topMap, solved, apply, inv, moves, randomScramble } = new Function('localStorage',
+  code + ';return {STEPS,BEGINNER,TWO,CFOP,PLL,OLL,F2L,splitTriggers,topMap,solved,apply,inv,moves,randomScramble}')({ getItem: () => null });
 
 const centre = (s, n) => s.find(t => t.p.join() === n.join()).c;
 const right = (s, f) => s.filter(f).every(t => t.c === centre(s, t.n));
@@ -210,4 +211,39 @@ test('2x2 step 3 works when step 2 ends without its last U', () => {
     }
     assert.ok(['', 'U', 'U', 'U'].some(u => oneColour(apply(s, u), () => true)), c.name + ' ' + off);
   }
+});
+
+test('plain random scrambles have 20 face turns and none that cancel out', () => {
+  for (let i = 0; i < 2000; i++) {
+    const s = randomScramble(20).split(' '), axis = m => 'UD RL FB'.split(' ').findIndex(a => a.includes(m[0]));
+    assert.equal(s.length, 20);
+    s.forEach((m, k) => {
+      assert.match(m, /^[UDLRFB]['2]?$/);
+      if (k) assert.notEqual(m[0], s[k - 1][0]);
+      if (k > 1 && axis(m) === axis(s[k - 1])) assert.notEqual(m[0], s[k - 2][0]);
+    });
+  }
+});
+
+test('WCA scrambles are face turns only, 22 at most, and lead to the random state that was picked', () => {
+  let sent = [];
+  const self = { postMessage: m => sent.push(m) }; self.self = self;
+  vm.runInNewContext(readFileSync(new URL('./scramble-worker.js', import.meta.url), 'utf8'), self);
+  const { Cube } = self, picked = [], random = Cube.random;
+  Cube.random = () => { const c = random(); picked.push(c.asString()); return c; };
+  for (let i = 0; i < 20; i++) self.onmessage();
+  sent.forEach((m, i) => {
+    const turns = m.split(' ');
+    assert.ok(turns.length >= 2 && turns.length <= 22, m);
+    turns.forEach(x => assert.match(x, /^[UDLRFB]['2]?$/));
+    assert.equal(new Cube().move(m).asString(), picked[i]);
+    // the page's own cube, held with white on top, shows the same colours on the front and top
+    const s = apply(apply(solved(), 'z2'), m), colour = { U: 'W', R: 'R', F: 'G', D: 'Y', L: 'O', B: 'B' };
+    const at = (p, n) => s.find(q => q.p.join() === p.join() && q.n.join() === n.join()).c;
+    const top = [], front = [];
+    for (let a = -1; a <= 1; a++) for (let x = -1; x <= 1; x++) { top.push(at([x, 1, a], [0, 1, 0])); front.push(at([x, -a, 1], [0, 0, 1])); }
+    assert.equal([...picked[i].slice(0, 9)].map(f => colour[f]).join(''), top.join(''));
+    assert.equal([...picked[i].slice(18, 27)].map(f => colour[f]).join(''), front.join(''));
+  });
+  assert.equal(new Set(sent).size, 20);
 });

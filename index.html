@@ -23,12 +23,35 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 </style>
 </head>
 <body>
+<script>if(new URLSearchParams(location.search).has('scramble'))document.body.classList.add('scr')</script>
 <style>
 header{padding:22px max(4vw,16px) 10px;display:flex;flex-wrap:wrap;align-items:end;gap:6px 18px;justify-content:space-between}
 h1{margin:0;font-size:clamp(26px,3.4vw,38px);line-height:1.05;font-weight:800;text-wrap:balance}
 h1 select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:2px 6px;min-height:44px;cursor:pointer}
 h1 option{font-size:16px;font-weight:600}
 h1 select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+/* The scramble page (?scramble): only the 3D cube, filling the window. Above it all the turns slide past, below it the buttons */
+body:not(.scr) .scr-only,.scr :is(header,#methods,#tabs,.panel){display:none!important}
+.pagelink{display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--panel);color:inherit;border-radius:999px;padding:6px 16px;min-height:44px;font-weight:800;font-size:15px;text-decoration:none}
+.pagelink:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scr{--reel:clamp(36px,min(9vh,13vw),72px);--top:calc(var(--reel) + 128px);background:var(--stage);overflow:hidden}
+.scr main{display:block;padding:0;max-width:none}
+.scr .stage{position:relative;top:0;height:100vh;height:100dvh;border-radius:0}
+.scr .fig{flex:1;height:auto;min-height:0}
+.scr .fig canvas{top:var(--top);height:calc(100% - var(--top))}
+.scr .toplink{display:flex;align-items:center;white-space:pre;position:absolute;left:10px;top:10px;background:#2a2e36;color:#eef0f3;border-color:#3a3f49;border-radius:10px;font-size:14px;padding:0 14px}
+.scr .cur.cur.cur{left:0;right:0;top:66px;bottom:auto;font-size:var(--reel);text-align:center}
+.scr .reel{--gap:1.4em;width:100%;overflow:hidden;height:1.1em;-webkit-mask:linear-gradient(90deg,#0000,#000 18% 82%,#0000);mask:linear-gradient(90deg,#0000,#000 18% 82%,#0000)}
+.scr .reel span{left:50%;opacity:max(.16,.75 - var(--d)*.1)}
+.scr .reel .main{opacity:1}
+.scr .cur small{width:auto;font-size:14px;margin-top:4px}
+.scr .hold3d{position:absolute;left:12px;right:12px;top:calc(var(--reel) + 100px);margin:0;text-align:center;font-size:13px;color:#b4bac3;pointer-events:none}
+.scr .ctl{justify-content:center}
+.scr .ctl .new{background:var(--acc);border-color:var(--acc);color:#17191d;font-weight:800;font-size:16px;padding:0 20px}
+.scr .speed{margin-left:0}
+@media(max-width:520px){.scr .toplink span{display:none}.scr .ctl{gap:6px;padding:10px 8px}.scr .ctl>button{flex:1 1 22%;min-width:0;padding:0 6px}.scr .ctl>.scr-only{flex-basis:45%}.scr .speed{font-size:0}}
+/* a phone held sideways: the turns move up between the corner buttons, to leave room for the cube */
+@media(max-height:480px) and (min-width:700px){.scr{--reel:34px;--top:92px}.scr .cur.cur.cur{top:8px;left:125px;right:320px}.scr .hold3d{top:72px}}
 .hold{color:var(--mute);font-size:14px;margin:4px 0 0}
 .legend{display:flex;flex-wrap:wrap;gap:8px;font-size:14px}
 .legend{align-items:center;position:relative}
@@ -61,7 +84,8 @@ nav b{display:inline-grid;place-items:center;width:22px;height:22px;border-radiu
     
     <div class="legbox" id="tipTr" hidden><table><caption>Trigger nên học</caption><thead><tr><th scope="col">Trigger</th><th scope="col">Các nước</th><th scope="col">Dùng để làm gì</th></tr></thead><tbody id="tipRows"></tbody></table>
     <p>Trong công thức F2L, OLL và PLL, mỗi trigger được tô đúng màu này. Có chữ (r) là cùng trigger nhưng xoay hai lớp bên phải.</p></div>
-    <button id="liveTop" class="live-top">Kết nối khối thật</button></div>
+    <button id="liveTop" class="live-top">Kết nối khối thật</button>
+    <a class="pagelink" href="?scramble">Xáo trộn</a></div>
 </header>
 <div class="methods" id="methods" role="group" aria-label="Phương pháp giải"></div>
 <nav id="tabs" role="tablist" aria-label="Các bước"></nav>
@@ -82,7 +106,7 @@ main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;p
 .reel{position:relative;width:calc(var(--gap)*2 + 1.1em);height:1em;--gap:1.45em}
 .reel span{position:absolute;left:calc(var(--gap) + .55em);top:0;white-space:nowrap;transform:translateX(calc(-50% + var(--gap)*var(--o))) scale(.55);opacity:0;transition:transform var(--slide,240ms) ease-out,opacity var(--slide,240ms) ease-out}
 .reel .near{opacity:.45}
-.reel .main{transform:translateX(-50%);opacity:1}
+.reel .main{transform:translateX(-50%);opacity:1;color:var(--yel)}
 .reel+small{width:calc(var(--gap)*2 + 1.1em);text-align:center}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border-top:1px solid #2c3038}
 .ctl .play{background:var(--yel);color:#17191d;border-color:var(--yel);font-weight:800;min-width:110px}
@@ -100,9 +124,13 @@ main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;p
 <section class="stage" aria-label="Khối Rubik mô phỏng">
   <div class="fig" id="fig"><div class="load" id="load">Đang tải khối Rubik…</div>
     <div class="cur" id="cur" aria-live="polite"></div>
+    <a class="pagelink toplink scr-only" href="./" aria-label="Về trang học">←<span> Trang học</span></a>
+    <p class="hold3d scr-only">Cầm khối đã giải: <strong>trắng ở trên, xanh lá ở trước</strong></p>
     <div class="viewbtns"><button id="zoomOut" aria-label="Thu nhỏ" title="Thu nhỏ">−</button><button id="zoomIn" aria-label="Phóng to" title="Phóng to">+</button><button id="back" title="Xoay khung nhìn để thấy mặt sau">Nhìn mặt sau</button><button id="home" title="Về góc nhìn chuẩn">Góc chuẩn</button></div>
   </div>
   <div class="ctl" id="ctl">
+    <button class="new scr-only" id="sNew">Xáo trộn</button>
+    <button class="scr-only" id="sEnd" title="Xem khối sau khi xáo trộn xong">Kết quả</button>
     <button id="bStart" title="Về đầu tình huống (phím Home)">⟲ Về đầu</button>
     <button id="bPrev" title="Lùi một nước (phím ←)">‹ Lùi</button>
     <button id="bPlay" class="play" title="Phát / Dừng (phím cách)">▶ Phát</button>
@@ -645,6 +673,19 @@ const TWO=[
 const CUBES=[
  {name:'3x3',size:3,methods:METHODS,notation:NOTATION,mine:MINE,hold:'Cầm khối: <strong>vàng ở trên, trắng ở dưới, xanh lá hướng về phía bạn</strong>. Kéo trên khối để xoay xem các mặt.'},
  {name:'2x2',size:2,methods:[{id:'two',name:'Cách cơ bản',sub:'Bản mẫu · 3 bước',steps:TWO}],notation:NOTATION2,hold:'Cầm khối: <strong>vàng ở trên, trắng ở dưới</strong>. Kéo trên khối để xoay xem các mặt.'}];
+/* The separate scramble page: one "case" that starts from a solved cube, held as in competitions (WCA 4d: white on top, green in front).
+   reel: how many turns to show on each side of the current one. near: how much larger the cube is drawn */
+const SCRAMBLE={title:'Xáo trộn Rubik 3x3',demo:true,Y:'z2',mask:0,cases:[],reel:25,near:1.05,fin:'Xong! Khối của bạn phải giống khối 3D.'};
+/* Plain random turns. Turning a face twice in a row, or the same face again after only its opposite (R L R), would waste turns, so neither happens */
+function randomScramble(n){
+  const axis={U:0,D:0,R:1,L:1,F:2,B:2},faces=[];
+  while(faces.length<n){
+    const f='UDRLFB'[Math.random()*6|0],[a,b]=faces.slice(-2).reverse();
+    if(f===a||f===b&&axis[a]===axis[f])continue;
+    faces.push(f);
+  }
+  return faces.map(f=>f+['',"'",'2'][Math.random()*3|0]).join(' ');
+}
 const cubeSteps=c=>[c.notation,...c.methods.flatMap(m=>m.steps),c.mine].filter(Boolean);
 const STEPS=CUBES.flatMap(cubeSteps);
 
@@ -710,7 +751,7 @@ function init3d(){
   new ResizeObserver(size).observe(fig);size();
   let drag=null;const pts=new Map();const gap=()=>{const[a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
   fig.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*(e.deltaMode?0.03:0.001)))},{passive:false});
-  fig.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});drag={x:e.clientX,y:e.clientY};fig.setPointerCapture(e.pointerId);fig.style.cursor='grabbing'});
+  fig.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});drag={x:e.clientX,y:e.clientY};fig.setPointerCapture(e.pointerId);fig.style.cursor='grabbing'});
   fig.addEventListener('pointermove',e=>{if(!drag||!pts.has(e.pointerId))return;
     if(pts.size===2){const g=gap();pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(g>0)setZoom(zoom*gap()/g);return}
     if(pts.size>2)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});world.rotation.y+=(e.clientX-drag.x)*0.01;world.rotation.x=Math.max(-1.3,Math.min(1.3,world.rotation.x+(e.clientY-drag.y)*0.01));drag={x:e.clientX,y:e.clientY};viewT=null});
@@ -719,7 +760,7 @@ function init3d(){
 }
 let zoom=1;
 function setZoom(z){zoom=Math.max(0.6,Math.min(1.8,z));size()}
-function size(){const w=fig.clientWidth,h=fig.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.position.z=(w/h<1?11.5/Math.max(w/h,0.62):11.5)/zoom;camera.updateProjectionMatrix()}
+function size(){const{clientWidth:w,clientHeight:h}=renderer.domElement;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.position.z=(w/h<1?11.5/Math.max(w/h,0.62):11.5)/(zoom*(step.near||1));camera.updateProjectionMatrix()}
 function paint(){if(!renderer)return;for(const t of state){const m=slots.get(t.p.join()+'|'+t.n.join());if(m)m.material.color.setHex(hexN(t.c==='X'?GREY:shown(t,step.mask)?PAL[t.c]:GREY))}}
 let viewT=null;
 function setView(x,y){viewT={x,y}}
@@ -909,12 +950,13 @@ function showReel(at,main,caption){
   if(!reel||reelFlat!==flat){box.innerHTML='<div class="reel"></div><small></small>';reel=box.firstChild;reelFlat=flat}
   reel.style.setProperty('--slide',Math.min(260,speed*.4)+'ms');
   const have=new Map([...reel.children].map(e=>[+e.dataset.i,e]));
-  // two on each side: the outer ones are invisible, ready to slide in
-  for(let i=at-2;i<=at+2;i++){
+  // two on each side in the lessons: the outer ones are invisible, ready to slide in
+  const side=step.reel||2;
+  for(let i=at-side;i<=at+side;i++){
     if(!flat[i])continue;
     let e=have.get(i);have.delete(i);
     if(!e){e=document.createElement('span');e.dataset.i=i;reel.append(e)}
-    const o=i-at;e.textContent=o?flat[i].m:main;e.style.setProperty('--o',o);
+    const o=i-at;e.textContent=o?flat[i].m:main;e.style.setProperty('--o',o);e.style.setProperty('--d',Math.abs(o));
     e.className=o?Math.abs(o)===1?'near':'':'main';e.setAttribute('aria-hidden',!!o);
   }
   for(const e of have.values())e.remove();
@@ -934,8 +976,9 @@ function update(){
   const fin=idx>=flat.length&&moving<0;
   const ready=prepLen>0&&idx===prepLen&&moving<0;
   $('fin').classList.toggle('on',fin||ready);
-  $('fin').textContent=ready?`Chuẩn bị xong. ${step.ready} Giống rồi thì bấm Phát để làm công thức.`:prepLen?'Xong! '+step.back:step.demo?'Xong. Bấm “Về đầu” để xem lại, hoặc chọn ký hiệu khác.':step.last?'Khối Rubik đã được giải hoàn toàn!':`Xong tình huống này. Thử tình huống khác hoặc sang bước tiếp theo.`;
-  if(fin||!cur)$('cur').innerHTML='';
+  $('fin').textContent=ready?`Chuẩn bị xong. ${step.ready} Giống rồi thì bấm Phát để làm công thức.`:prepLen?'Xong! '+step.back:step.fin?step.fin:step.demo?'Xong. Bấm “Về đầu” để xem lại, hoặc chọn ký hiệu khác.':step.last?'Khối Rubik đã được giải hoàn toàn!':`Xong tình huống này. Thử tình huống khác hoặc sang bước tiếp theo.`;
+  if(fin&&step.reel)showReel(at,'',step.fin);
+  else if(fin||!cur)$('cur').innerHTML='';
   else showReel(at,moving>=0?movingM:cur.m,`${TRIGGER[cur.tok]?TRIGGER[cur.tok].name+' · ':''}nước ${at+1}/${flat.length}`);
   $('bPlay').textContent=playing?'❚❚ Dừng':fin?'↻ Xem lại':'▶ Phát';
   $('bPrev').disabled=idx===0;$('bNext').disabled=idx>=flat.length;
@@ -1014,7 +1057,7 @@ $('pad').innerHTML=PAD[0].map(m=>`<button data-m="${m}">${m}</button>`).join('')
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.m){const ms=moves(b.dataset.m);hist.push(ms);ms.forEach((m,i)=>animMove(m,i===ms.length-1?()=>{saveMine();renderNet()}:null));const t=TRIGGER[b.dataset.m];$('cur').innerHTML=`${t?`<b>${esc(t.name)}</b>`:esc(b.dataset.m)}<small>${t?esc(t.moves):'&nbsp;'}</small>`}
   else if(b.dataset.a==='undo'){const ms=hist.pop();if(!ms)return;const iv=ms.slice().reverse().map(invM);iv.forEach((m,i)=>animMove(m,i===iv.length-1?()=>{saveMine();renderNet()}:null));$('cur').innerHTML=`↶<small>${esc(iv.join(' '))}</small>`}
-  else{flush();let last='';const all=[];for(let i=0;i<22;i++){let m;do{m='UDRLFB'[Math.random()*6|0]}while(m===last);last=m;all.push(m+['',"'",'2'][Math.random()*3|0])}hist=[];all.forEach((m,i)=>animMove(m,i===all.length-1?()=>{relink();saveMine();renderNet()}:null,true));$('cur').innerHTML=''}
+  else{flush();const all=toks(randomScramble(22));hist=[];all.forEach((m,i)=>animMove(m,i===all.length-1?()=>{relink();saveMine();renderNet()}:null,true));$('cur').innerHTML=''}
 });
 
 /* ---------- Events ---------- */
@@ -1045,8 +1088,33 @@ document.addEventListener('keydown',e=>{
 
 renderPal();
 init3d();
+/* Scrambles come from scramble-worker.js, one ahead so the button answers at once. Where a worker can't run
+   (the page opened straight from disk), plain random turns are used instead */
+let maker=null,ahead=null;
+function makeScramble(){
+  return new Promise(done=>{
+    const plain=()=>{maker=null;done(randomScramble(20))};
+    if(!maker)return plain();
+    maker.onmessage=e=>done(e.data);maker.onerror=plain;maker.postMessage('');
+  });
+}
+async function newScramble(){
+  $('sNew').disabled=true;if(!cas)$('cur').innerHTML='<small>Đang tạo xáo trộn…</small>';
+  const turns=await(ahead||makeScramble());
+  ahead=makeScramble();
+  SCRAMBLE.cases=[{name:'',segs:[[turns,'']]}];selectCase(0);
+  $('sNew').disabled=false;$('sEnd').disabled=false;
+}
+function openScramble(){
+  cube=CUBES[0];cubies.forEach(placeCubie);step=SCRAMBLE;document.title=step.title;if(renderer)size();
+  state=apply(solved(),step.Y);paint();
+  try{maker=new Worker('scramble-worker.js')}catch(e){}
+  $('sNew').onclick=newScramble;$('sEnd').disabled=true;
+  $('sEnd').onclick=()=>{flush();playing=false;state=apply(apply(solved(),step.Y),cas.segs[0][0]);idx=flat.length;paint();update()};
+  newScramble();
+}
 let startCube='';try{startCube=localStorage.getItem('rubik-cube')}catch(e){}
-openCube(CUBES.find(c=>c.name===startCube)||CUBES[0]);
+if(document.body.classList.contains('scr'))openScramble();else openCube(CUBES.find(c=>c.name===startCube)||CUBES[0]);
 const copy=s=>s.map(t=>({...t,p:[...t.p],n:[...t.n],h:[...t.h]}));
 window.RubikView={turn,copy,invert:invM,state:()=>state,isMine:()=>!!step.free,
   openMine(){if(!step.free)selectStep(STEPS.find(s=>s.free))},

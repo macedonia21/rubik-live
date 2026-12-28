@@ -13,6 +13,7 @@ The page is in Vietnamese. For how to use it, see the [Vietnamese user guide](Hu
 - **CFOP:** Cross, F2L (41 cases), OLL (57) and PLL (21). A small set of basic formulas in each of F2L, OLL and PLL is enough to solve every case in that step.
 - **Practice from a solved cube:** setup moves for each F2L, OLL and PLL case.
 - **Your own cube:** paint the 3D cube to match yours, check that it is valid, and turn it on screen. The page does not work out a solution for it.
+- **Scramble page:** [`?scramble`](https://macedonia21.github.io/rubik-live/?scramble) shows a scramble to follow on a solved 3x3. Like WCA competition scrambles, each one leads to a random cube state and is done with white on top and green in front. It is not the official WCA program, so don't use it for competitions. Opened straight from disk, the page uses 20 random turns instead.
 - **Smart cube:** the 3D cube follows a connected Xiaomi/Giiker cube in the "Khối của bạn" tab. GAN cubes are not supported.
 
 ## Run it locally
@@ -50,6 +51,7 @@ To test the connection in a browser without a real cube, open the local page and
 | `index.html` | The page, its lessons and the 3D cube, with Three.js included |
 | `live.js` | Connects the smart cube and keeps the 3D cube in step with it |
 | `giiker.js` | Reads Xiaomi/Giiker messages |
+| `scramble-worker.js` | Makes the scrambles, using the [cubejs](https://github.com/ldez/cubejs) solver (MIT license, included in the file) |
 | `cube-model.js` | Cube layouts, turns and tracking |
 | `fake-cube.js` | Simulated smart cube for the tests |
 | `live-check.js` | Connection test that runs in the browser |
