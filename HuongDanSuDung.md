@@ -187,10 +187,10 @@ Trang hiện hỗ trợ khối thông minh **Xiaomi/Giiker** và **GAN i Carry 4
 4. Bấm **Kết nối khối thật**, rồi chọn khối trong cửa sổ của trình duyệt.
 5. Khi trang báo **Đã kết nối**, hãy xoay khối thật: khối 3D sẽ xoay theo.
 
-**Với khối GAN**, trang cần địa chỉ MAC của khối để đọc dữ liệu. Nếu trang hỏi, hãy nhập địa chỉ rồi bấm **Tiếp tục**. Trang sẽ nhớ địa chỉ này trên trình duyệt đó. Để tìm địa chỉ:
+**Với khối GAN**, trang cần địa chỉ MAC của khối để đọc dữ liệu. Nếu trang hỏi, hãy nhập địa chỉ rồi bấm **Tiếp tục**. Trang sẽ nhớ địa chỉ này trên trình duyệt đó. Để tìm địa chỉ (nút **?** cạnh ô nhập cũng có các bước này):
 
-1. Mở `edge://bluetooth-internals` (Edge) hoặc `chrome://bluetooth-internals` (Chrome).
-2. Chọn **Devices**, bấm **Start Scan** và tìm khối có tên bắt đầu bằng `GANic4`.
+1. Mở `edge://bluetooth-internals/#devices` (Edge) hoặc `chrome://bluetooth-internals/#devices` (Chrome).
+2. Xoay khối vài nước, bấm **Start Scan** và tìm khối có tên bắt đầu bằng `GANic4`.
 3. Chép dòng **Address**, ví dụ `AB:12:34:56:78:9A`.
 
 GAN i Carry 4 không có con quay hồi chuyển, nên khối 3D xoay theo từng nước nhưng không nghiêng theo tay bạn.

@@ -69,6 +69,9 @@ export class CubeConnection {
   device = null; tracker = null; connected = false; busy = false;
   /** false when the cube's own position makes no sense, so only its turns can be followed */
   readable = false;
+  /** the window that asks for the cube, and so keeps it; picked(device) tells it (keep-cube.js) */
+  home = window; picked = () => {};
+  #heard = new WeakSet();
   #on; #leaving = false; #waitingForMac = null; #polling = false; #lastState = ''; #lastHex = '';
   constructor(on) { this.#on = { note() {}, ...on }; }
 
@@ -78,6 +81,18 @@ export class CubeConnection {
   sync(layout) {
     this.tracker.setLayout(layout);
     try { localStorage.setItem(baseKey(this.device), JSON.stringify(this.tracker.base)); } catch {}
+  }
+  /** Hands the connected cube to another page */
+  release() { this.connected = false; this.#on.change(); return this.device; }
+  /** Goes on with a cube that another page of ours connected */
+  async take(device) {
+    if (!device) return;
+    this.device = device; this.#hear(device);
+    if (device.gatt.connected) await this.#connect(null, device); else { this.#on.change(); this.#on.status('off', 'Khối đã ngắt kết nối. Xoay khối rồi bấm “Kết nối lại”.'); }
+  }
+  #hear(d) {
+    if (this.#heard.has(d)) return;
+    this.#heard.add(d); d.addEventListener('gattserverdisconnected', () => { if (d === this.device) this.#lost(); });
   }
   disconnect() { this.#leaving = true; this.device.gatt.disconnect(); }
   /** Connects again to the last cube, or lets the user pick one. all: list every Bluetooth device */
@@ -93,15 +108,15 @@ export class CubeConnection {
   async #connect(options, chosen) {
     const { status, change } = this.#on;
     if (!window.isSecureContext) { status('bad', 'Trình duyệt chỉ cho dùng Bluetooth trên địa chỉ https hoặc localhost. Hãy mở trang bằng một trong hai địa chỉ đó.'); return; }
-    if (!navigator.bluetooth) { status('bad', 'Trình duyệt này không hỗ trợ Bluetooth. Hãy mở trang bằng Chrome hoặc Edge.'); return; }
+    if (!this.home.navigator.bluetooth) { status('bad', 'Trình duyệt này không hỗ trợ Bluetooth. Hãy mở trang bằng Chrome hoặc Edge.'); return; }
     this.busy = true; this.#leaving = false; this.#waitingForMac = null; change();
     let d = chosen || (options ? null : this.device);
     try {
       if (!d) {
         status('wait', 'Chọn khối Rubik trong cửa sổ của trình duyệt (thường hiện ngay dưới thanh địa chỉ)…');
-        d = await navigator.bluetooth.requestDevice({ ...options, optionalServices: [CUBE_SERVICE, GAN_SERVICE],
+        d = await this.home.navigator.bluetooth.requestDevice({ ...options, optionalServices: [CUBE_SERVICE, GAN_SERVICE],
           ...(canHearAdverts() && { optionalManufacturerData: GAN_COMPANIES }) }); // only needed to read a GAN cube's address from its announcements
-        d.addEventListener('gattserverdisconnected', () => { if (d === this.device) this.#lost(); });
+        this.#hear(d); this.picked(d);
       }
       status('wait', 'Đang kết nối… Hãy xoay khối để khối không ngủ.');
       await (isGan(d.name) ? this.#openGan(d) : this.#openXiaomi(d));

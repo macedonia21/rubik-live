@@ -189,7 +189,7 @@ main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;p
       <form id="ganForm" class="gan" hidden>
         <label for="ganMac">Địa chỉ MAC của khối GAN</label>
         <div class="row"><input id="ganMac" type="text" placeholder="AB:12:34:56:78:9A" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go">Tiếp tục</button></div>
-        <p class="tip">Xem địa chỉ này trong app của GAN trên điện thoại. Trang sẽ nhớ nó trên trình duyệt này. Sau khi xem, hãy đóng app và tắt Bluetooth trên điện thoại.</p>
+        <p class="tip">Bấm ? để xem cách tìm địa chỉ này bằng Chrome hoặc Edge, hoặc xem trong app của GAN trên điện thoại. Trang sẽ nhớ nó trên trình duyệt này. Nếu dùng app, sau khi xem hãy đóng app và tắt Bluetooth trên điện thoại.</p>
       </form>
       <div class="msg ok" id="liveSolved" hidden>Khối đã được giải hoàn toàn!</div>
       <p class="tip">Tắt Bluetooth trên điện thoại trước khi kết nối. Nếu màu trên khối 3D không giống khối thật: giải xong khối rồi bấm “Khối của tôi đã giải xong”, hoặc tô màu bên dưới rồi bấm “Kiểm tra khối”.</p>
@@ -217,7 +217,7 @@ main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;p
 </main>
 
 <script src="three.min.js"></script>
-<script src="cube-player.js"></script>
+<script src="cube-player.js?v=2"></script>
 <script>
 {
 /* The cube, its 3D view and the play buttons are in cube-player.js */
@@ -825,6 +825,6 @@ window.RubikView={turn,copy,invert:invM,state:()=>state,isMine:()=>!!step.free,
   message:msg};
 }
 </script>
-<script type="module" src="live.js?v=6"></script>
+<script type="module" src="live.js?v=8"></script>
 </body>
 </html>

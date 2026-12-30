@@ -1,10 +1,12 @@
 // The race page, for signed-in visitors (account.js). Alone, any cube: scramble it as shown and time it with the spacebar.
 // A smart cube: the page also checks the scramble, gives time to look, and starts and stops the clock itself.
 // In an online room (room.js) two players with smart cubes get the same scramble and the same countdown.
-import { Account, cleanName, inApp } from './account.js';
-import { CubeConnection } from './cube-connection.js';
+import { Account, cleanName, inApp } from './account.js?v=2';
+import { CubeConnection } from './cube-connection.js?v=2';
 import { SOLVED, move } from './cube-model.js';
 import { CubeView } from './cube-view.js?v=2';
+import { keepCube } from './keep-cube.js';
+import { macHelp } from './mac-help.js';
 import { INSPECTION, Race, addTurn, clockText, flip } from './race.js?v=5';
 import { GAVE_UP, Room, outcome, readCode, scrambled } from './room.js?v=6';
 import { Stopwatch, dropOldTimes, oldTimes, summary } from './times.js?v=3';
@@ -48,7 +50,7 @@ function moved(moves) {
   const before = race?.stage;
   race?.cube(conn.layout, moves, now());
   if (room && ['solving', 'finished'].includes(race?.stage) && before !== 'finished') room.turns(race.turns);
-  if (race?.stage === 'finished' && before !== 'finished') { keep(race.time); room?.finish(race.time); }
+  if (race?.stage === 'finished' && before !== 'finished') { stopped = now(); keep(race.time); room?.finish(race.time); }
 }
 
 /* ---------- Scrambles, one ahead so the next one is there at once ---------- */
@@ -351,7 +353,7 @@ function tick() {
 }
 
 /* ---------- The spacebar timer. Holding the button works like holding the spacebar, for phones ---------- */
-let stopped = -Infinity; // so that a double press on the way out doesn't also leave the result
+let stopped = -Infinity; // so that a double press on the way out, or a press out of habit when a smart cube has stopped the clock, doesn't also leave the result
 let armed = false; // alone with a scrambled smart cube: the button or the spacebar is being held
 const canArm = () => !timing() && !room && conn.connected && race?.stage === 'ready';
 function press(t) {
@@ -368,7 +370,7 @@ const isSpace = e => e.code === 'Space' && account.uid && !document.querySelecto
 addEventListener('keydown', e => {
   if (!isSpace(e)) return;
   e.preventDefault(); if (e.repeat) return;
-  if (timing()) press(e.timeStamp); else if (canArm()) { armed = true; render(); } else if (!$('main').hidden) $('main').click();
+  if (timing()) press(e.timeStamp); else if (canArm()) { armed = true; render(); } else if (!$('main').hidden && !(race?.stage === 'finished' && now() - stopped < 1500)) $('main').click();
 });
 addEventListener('keyup', e => { if (isSpace(e)) { e.preventDefault(); release(e.timeStamp); } });
 addEventListener('blur', letGo);
@@ -396,6 +398,7 @@ $('main').onclick = e => {
 };
 $('all').onclick = () => conn.connect(true);
 $('link').onclick = () => conn.disconnect();
+macHelp(document.querySelector('label[for=mac]'));
 $('macForm').onsubmit = e => { e.preventDefault(); conn.giveMac($('mac').value); };
 $('sync').onclick = () => { conn.sync(SOLVED); view?.show(conn.layout); restart(); };
 $('skip').onclick = newRace;
@@ -423,3 +426,4 @@ $('leave').onclick = () => { if (['inspecting', 'solving'].includes(race?.stage)
 
 newRace();
 account.start(); render();
+keepCube(conn, document.querySelector('header a'), () => { if (room) $('leave').click(); else if (!$('quit').hidden) $('quit').click(); });

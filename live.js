@@ -1,5 +1,7 @@
 // Connects the real cube and keeps the page's 3D cube in step with it.
-import { CubeConnection } from './cube-connection.js';
+import { CubeConnection } from './cube-connection.js?v=2';
+import { keepCube } from './keep-cube.js';
+import { macHelp } from './mac-help.js';
 import { PLACES, SOLVED, placeIndex } from './cube-model.js';
 
 const V = window.RubikView, $ = id => document.getElementById(id);
@@ -86,6 +88,7 @@ const FACE_OF_NORMAL = Object.fromEntries(PLACES.map(s => [s.n.join(), s.face]))
 $('liveConnect').onclick = () => {
   if (conn.connected) conn.disconnect(); else connect();
 };
+macHelp(document.querySelector('label[for=ganMac]'));
 $('ganForm').onsubmit = e => {
   e.preventDefault();
   conn.giveMac($('ganMac').value);
@@ -129,6 +132,7 @@ $('mCheck').onclick = () => {
   V.message(true, 'Khối hợp lệ. Đã đồng bộ khối 3D với khối thật.');
 };
 controls();
+keepCube(conn, document.querySelector('.pagelink'));
 $('diagMark').onclick = () => note('---- ' + ($('diagMark').dataset.n = +($('diagMark').dataset.n || 0) + 1) + ' ----');
 $('diagCopy').onclick = async () => {
   await navigator.clipboard.writeText($('diagLog').textContent);

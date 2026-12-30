@@ -54,6 +54,8 @@ export class Account {
     this.#on();
   }
   #shut() {
+    // Another tab signed out and cleared the times; news from the server may have put them back here since
+    try { if (!localStorage.getItem(KEEP)) this.times?.clear(); } catch {}
     this.#quiet(); this.uid = null; this.times = null; this.name = ''; this.state = 'out';
     try { localStorage.removeItem(KEEP); } catch {}
     this.#on();

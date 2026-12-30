@@ -62,6 +62,8 @@ To test the connection in a browser without a real cube, open the local page and
 | `cube-view.js` | The 3D cube on the race page |
 | `three.min.js` | [Three.js](https://threejs.org) r128 (MIT license) |
 | `cube-connection.js` | Finds a smart cube over Bluetooth and follows it |
+| `keep-cube.js` | Keeps the cube connected between the lesson page and the race page: the second page opens in a frame over the first |
+| `mac-help.js` | The "?" that explains how to find a GAN cube's MAC address |
 | `live.js` | Keeps the lesson page's 3D cube in step with the smart cube |
 | `giiker.js` | Reads Xiaomi/Giiker messages |
 | `gan.js` | Reads GAN i Carry 4 messages, based on [gan-web-bluetooth](https://github.com/afedotov/gan-web-bluetooth) (MIT license) |

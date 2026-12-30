@@ -160,7 +160,8 @@ function loop(now){
   if(anim){const k=Math.min(1,(now-anim.t0)/anim.dur);const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;pivot.rotation[anim.axis]=anim.ang*e;if(k>=1)endAnim()}
   else if(queue.length)startAnim(queue.shift());
   arrow.visible=!!(anim||queue.length);
-  renderer.render(scene,camera);requestAnimationFrame(loop);
+  if(!document.documentElement.classList.contains('covered'))renderer.render(scene,camera); // the race page lies on top (keep-cube.js)
+  requestAnimationFrame(loop);
 }
 function startAnim(job){
   const m=job.m,[ax,ly]=MV[m[0]],q=qOf(m);
