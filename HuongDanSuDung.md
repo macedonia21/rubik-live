@@ -65,6 +65,8 @@ Tab **Ký hiệu** có hình động cho từng ký hiệu. Nếu mới bắt đ
 
 **Trang xáo trộn:** bấm **Xáo trộn** ở đầu trang (chỉ có với khối 3x3) để mở khối 3D toàn trang. Mỗi lần bấm **Xáo trộn** ở đó, bạn có một chuỗi nước mới, thường 20 đến 22 nước. Cầm khối đã giải với **trắng ở trên, xanh lá ở trước** (ngược với các bài học, vì đây là cách cầm của thi đấu quốc tế WCA), rồi làm theo bằng **▶ Phát** hoặc **Tới ›**. Bấm **Kết quả** để thấy ngay khối sau khi xáo trộn, **← Trang học** để quay lại.
 
+**Trang bấm giờ:** bấm **Bấm giờ** ở đầu trang (chỉ có với khối 3x3). Trang này dùng được với mọi khối 3x3, không cần Bluetooth. Xáo trộn khối theo công thức, giữ **phím cách** rồi thả ra để bắt đầu, bấm lần nữa để dừng. Trên điện thoại, giữ rồi thả nút vàng để bắt đầu, chạm vào màn hình để dừng. Kỷ lục và các lần giải được lưu trên trình duyệt bạn đang dùng.
+
 Trang nhớ phương pháp và tab bạn mở lần trước, trên cùng trình duyệt đó.
 
 ## 4. Xem một công thức
