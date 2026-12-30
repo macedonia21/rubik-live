@@ -54,8 +54,8 @@ export class ScrambleGuide {
     unsolved    the cube must be solved before it can be scrambled
     scrambling  follow `guide`
     ready       the cube matches the scramble: waiting for ready()
-    countdown   3 seconds, hands off
-    inspecting  up to 15 seconds to look; the first turn starts the clock
+    countdown   3 seconds, hands off. Only in a room, where both players must start together
+    inspecting  up to 15 seconds to look; the first turn starts the clock. Alone it can be without a limit
     solving     the clock runs
     finished    `time` in milliseconds, or null after giveUp()
     Times are milliseconds from any steady clock. */
@@ -67,6 +67,8 @@ export class Race {
   turns = [];
   /** when the current stage started */
   since = 0;
+  /** milliseconds to look */
+  limit = INSPECTION;
   #layout;
   /** scramble: turns in the competition hold, "R U2 F' ..." */
   constructor(scramble, layout) {
@@ -93,9 +95,10 @@ export class Race {
     for (const m of moves) this.turns.push([now - this.since, m]);
     if (equal(layout, SOLVED)) { this.time = now - this.since; this.#go('finished', now); }
   }
-  ready(now) { if (this.stage === 'ready') { this.early = false; this.#go('countdown', now); } }
+  /** Alone: the time to look begins at once. Without a limit the clock just waits for the first turn */
+  ready(now, limit = true) { if (this.stage === 'ready') { this.early = false; this.limit = limit ? INSPECTION : Infinity; this.#go('inspecting', now); } }
   /** In a room: the shared countdown began at this time, which may be a moment ago */
-  begin(at) { if (this.stage === 'ready') { this.early = false; this.#go('countdown', at); } }
+  begin(at) { if (this.stage === 'ready') { this.early = false; this.limit = INSPECTION; this.#go('countdown', at); } }
   /** In a room: the other player turned during the countdown, so the start doesn't count. Returns to where the cube is */
   recall(now) {
     if (!['countdown', 'inspecting', 'solving'].includes(this.stage)) return;
@@ -108,12 +111,12 @@ export class Race {
   /** Moves on when a stage has run out of time. Each stage starts exactly where the last one ended, however late this is called */
   tick(now) {
     if (this.stage === 'countdown' && now - this.since >= COUNTDOWN) this.#go('inspecting', this.since + COUNTDOWN);
-    if (this.stage === 'inspecting' && now - this.since >= INSPECTION) this.#go('solving', this.since + INSPECTION);
+    if (this.stage === 'inspecting' && now - this.since >= this.limit) this.#go('solving', this.since + this.limit);
   }
   /** Milliseconds left to wait or look, or milliseconds solved so far */
   clock(now) {
     const t = now - this.since;
-    return { countdown: COUNTDOWN - t, inspecting: INSPECTION - t, solving: t, finished: this.time }[this.stage] ?? 0;
+    return { countdown: COUNTDOWN - t, inspecting: this.limit - t, solving: t, finished: this.time }[this.stage] ?? 0;
   }
 }
 

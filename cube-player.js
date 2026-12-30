@@ -1,4 +1,4 @@
-// The 3D cube with its move label and play buttons. The lesson page and the scramble page both use it.
+// The 3D cube with its move label and play buttons. The lesson page uses it.
 // A plain script, not a module, so the pages also work when opened straight from disk. Needs three.min.js loaded first.
 
 /* ---------- Cube model (stickers) ---------- */

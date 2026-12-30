@@ -2,7 +2,7 @@
 //   (await import('./fake-player.js')).play()        solves in about 20 seconds; play(8) in about 8
 import { FakeCube } from './fake-cube.js';
 import { toPage } from './cube-model.js';
-import { flip } from './race.js?v=3';
+import { flip } from './race.js?v=5';
 
 const wait = ms => new Promise(r => setTimeout(r, ms)), $ = id => document.getElementById(id), shown = id => !$(id).hidden;
 const own = Object.fromEntries([...'UDLRFB'].map(f => [flip(toPage(f)), f])); // competition hold -> the cube's own faces
@@ -25,9 +25,9 @@ export async function play(seconds = 20) {
     if (!shown('turns')) continue;
     const turns = [...document.querySelectorAll('#turns li')].map(l => l.textContent);
     for (const m of turns) { cube.turn(m); await wait(60); }
-    while ($('main').textContent !== 'Sẵn sàng' || !shown('main')) await wait(100);
+    while (!/^(Sẵn sàng|Bắt đầu|Giữ)/.test($('main').textContent) || !shown('main')) await wait(100);
     $('main').click();
-    while (!shown('clock') || !$('clock').className.includes('look')) await wait(100); // the 15 seconds to look
+    while (!shown('clock') || !/look|hold/.test($('clock').className)) await wait(100); // the 15 seconds to look
     await wait(1500);
     for (const m of turns.reverse()) { cube.turn(undo(m)); await wait(seconds * 1000 / turns.length); }
     while (!shown('turns')) await wait(200); // the next game

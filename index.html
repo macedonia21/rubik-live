@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<script>if(new URLSearchParams(location.search).has('scramble'))location.replace('scramble.html')</script>
+<script>if(new URLSearchParams(location.search).has('scramble'))location.replace('race.html')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Giải Rubik 3x3</title>
 <meta name="claude:search" content="Trình mô phỏng khối Rubik 3x3 bằng 3D để học giải theo từng tầng chủ yếu bằng hai trigger Sexy (R U R' U') và Sexy trái (F' U' F U). Chọn từng bước, xem công thức chạy chậm từng nước, lùi, tới và kéo để xoay khối. Có chế độ tô màu từng ô để nhập đúng khối Rubik của người chơi, đổi màu cho giống khối thật, rồi tự xoay theo. Danh sách ở tiêu đề chuyển sang khối 2x2 (bản mẫu, 3 bước).">
@@ -57,7 +57,6 @@ nav b{display:inline-grid;place-items:center;width:22px;height:22px;border-radiu
     <div class="legbox" id="tipTr" hidden><table><caption>Trigger nên học</caption><thead><tr><th scope="col">Trigger</th><th scope="col">Các nước</th><th scope="col">Dùng để làm gì</th></tr></thead><tbody id="tipRows"></tbody></table>
     <p>Trong công thức F2L, OLL và PLL, mỗi trigger được tô đúng màu này. Có chữ (r) là cùng trigger nhưng xoay hai lớp bên phải.</p></div>
     <button id="liveTop" class="live-top">Kết nối khối thật</button>
-    <a class="pagelink" href="scramble.html">Xáo trộn</a>
     <a class="pagelink" href="race.html">Bấm giờ</a></div>
 </header>
 <div class="methods" id="methods" role="group" aria-label="Phương pháp giải"></div>

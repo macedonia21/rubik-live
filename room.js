@@ -1,12 +1,12 @@
 // An online room for two players, kept in Firebase Realtime Database. The rules in database.rules.json decide who may write what.
-// rooms/CODE = { created, game: { n, scramble, startAt }, a: seat, b: seat },  seat = { uid, name, online, n, ready, time, turns, wins }
+// rooms/CODE = { created, game: { n, scramble, startAt }, a: seat, b: seat },  seat = { uid, tab, name, online, n, ready, time, turns, wins }
 // Seat a made the room. ready, time and turns belong to game number n. time: milliseconds, or -1 for giving up.
+// uid: the Google account. tab: the page that has the seat; one account has one seat, and its newest page takes it over.
 // turns: the solve so far, each "milliseconds turn" in the app's hold, such as "1204 R'". wins: games won in this room.
 import { SOLVED, equal, move } from './cube-model.js';
-import { flip } from './race.js?v=3';
-import { config, emulator } from './firebase-config.js';
+import { flip } from './race.js?v=5';
 
-const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I, L, O, 0, 1
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I, L, O, 0, 1
 export const GAVE_UP = -1;
 export const newCode = () => { // 31 letters: bytes from 248 up would make some more likely
   let s = ''; while (s.length < 6) for (const b of crypto.getRandomValues(new Uint8Array(12))) if (b < 248 && s.length < 6) s += LETTERS[b % 31];
@@ -16,11 +16,6 @@ export const newCode = () => { // 31 letters: bytes from 248 up would make some 
 export function readCode(text) {
   const t = String(text).trim(), code = (/[?&]room=([^&#]*)/i.exec(t)?.[1] ?? t).toUpperCase().replace(/[\s-]/g, '');
   return code.length === 6 && [...code].every(c => LETTERS.includes(c)) ? code : '';
-}
-export function cleanName(text) { // the access rules allow 20 UTF-16 units, and an emoji can take two or more
-  const letters = [...String(text).replace(/\s+/g, ' ').trim()].slice(0, 14);
-  while (letters.join('').length > 20) letters.pop();
-  return letters.join('').trim();
 }
 /** How a game ended for me: win, lose, tie, none (both gave up), or null while someone is still solving */
 export function outcome(mine, theirs) {
@@ -43,28 +38,17 @@ export const verified = (scramble, turns, time) => turns.length > 0 && turns.eve
 const WINS = 'rubik3-room-wins'; // so that someone who closed the page and comes back keeps their score
 const keptWins = place => { try { const w = JSON.parse(localStorage.getItem(WINS)); return w?.place === place && w.wins > 0 ? w.wins : null; } catch { return null; } };
 
-let firebase = null; // one connection for the whole page
-async function connect() {
-  const [app, auth, db] = await Promise.all(['app', 'auth', 'database'].map(n => import(`${SDK}${n}.js`)));
-  const project = app.initializeApp(config), database = db.getDatabase(project);
-  // Kept per tab: a reload keeps the seat, and two windows on one computer are two players
-  const who = auth.initializeAuth(project, { persistence: auth.browserSessionPersistence });
-  if (emulator) { auth.connectAuthEmulator(who, emulator.auth, { disableWarnings: true }); db.connectDatabaseEmulator(database, ...emulator.database); }
-  await who.authStateReady();
-  const { uid } = who.currentUser ?? (await auth.signInAnonymously(who)).user;
-  return { ...db, database, uid };
-}
 const slow = (promise, ms = 15000) => { let t; return Promise.race([promise, new Promise((_, no) => { t = setTimeout(no, ms, Object.assign(new Error('timeout'), { code: 'timeout' })); })]).finally(() => clearTimeout(t)); };
 const problem = code => Object.assign(new Error(code), { code });
 
 /** `on` holds what the page does with the news:
     change()      something in the room changed: look at game, mine, theirs, online
-    lost()        this seat was taken over, or the room can't be read any more */
+    lost(self)    this seat was taken over, or the room can't be read any more. self: by the same account, in another window */
 export class Room {
   game = null; mine = null; theirs = null;
   /** false while this browser has no connection to Firebase */
   online = false;
-  #on; #f; #seat; #offset = 0; #stop = []; #left = false; #startedFor = ''; #sent = 0; #rival = null; #scored = '';
+  #on; #f; #seat; #offset = 0; #stop = []; #left = false; #startedFor = ''; #sent = 0; #rival = null; #scored = ''; #tab = newCode();
   constructor(on) { this.#on = on; }
   get host() { return this.#seat === 'a'; }
   get link() { return `${location.origin}${location.pathname}?room=${this.code}`; }
@@ -76,29 +60,26 @@ export class Room {
   }
   #ref(path = '') { return this.#f.ref(this.#f.database, `rooms/${this.code}${path}`); }
 
-  static async #open(on) {
-    const room = new Room(on);
-    firebase ??= connect(); firebase.catch(() => { firebase = null; });
-    room.#f = await slow(firebase); return room;
-  }
-  static async create(name, scramble, on) {
-    const room = await Room.#open(on), { set, serverTimestamp, uid } = room.#f;
+  /** account: who plays, see account.js */
+  static async #open(account, on) { const room = new Room(on); room.#f = await slow(account.database()); return room; }
+  static async create(account, name, scramble, on) {
+    const room = await Room.#open(account, on), { set, serverTimestamp, uid } = room.#f;
     room.code = newCode(); room.#seat = 'a';
-    await slow(set(room.#ref(), { created: serverTimestamp(), game: { n: 1, scramble }, a: { uid, name, online: true, n: 1, ready: false } }));
+    await slow(set(room.#ref(), { created: serverTimestamp(), game: { n: 1, scramble }, a: { uid, tab: room.#tab, name, online: true, n: 1, ready: false } }));
     return room.#enter();
   }
   /** Throws an error with code: missing (no such room), full, timeout, or one of Firebase's */
-  static async join(code, name, on) {
-    const room = await Room.#open(on), { get, update, uid } = room.#f; room.code = code;
+  static async join(account, code, name, on) {
+    const room = await Room.#open(account, on), { get, update, uid } = room.#f; room.code = code;
     if (!(await slow(get(room.#ref('/created')))).exists()) throw problem('missing');
-    // Back after a reload? Then this seat is still ours
+    // Back after a reload, or open in another window? Then this seat is still ours
     const before = await slow(get(room.#ref())).then(s => s.val(), () => null);
     const own = ['a', 'b'].find(s => before?.[s]?.uid === uid);
     for (const seat of own ? [own] : ['b', 'a']) {
       room.#seat = seat;
       // Who isn't in the room can't read the game number, so the seat first says 0: no game yet
       const n = own ? before.game.n : 0, time = own && before[own].n === n ? before[own].time ?? null : null;
-      try { await slow(update(room.#ref('/' + seat), { uid, name, online: true, n, ready: false, time, ...(!own && { turns: null, wins: keptWins(code + seat) }) })); return room.#enter(); }
+      try { await slow(update(room.#ref('/' + seat), { uid, tab: room.#tab, name, online: true, n, ready: false, time, ...(!own && { turns: null, wins: keptWins(code + seat) }) })); return room.#enter(); }
       catch (e) { if (e.code === 'timeout') throw e; }
     }
     throw problem('full');
@@ -119,7 +100,10 @@ export class Room {
   #read(all) {
     if (!all?.game || this.#left) return;
     this.game = all.game; this.mine = this.#view(all[this.#seat]); this.theirs = this.#view(all[this.host ? 'b' : 'a']);
-    if (all[this.#seat].uid !== this.#f.uid) { this.#gone(); return; }
+    const seat = all[this.#seat], self = seat.uid === this.#f.uid;
+    if (!self || seat.tab !== this.#tab) { this.#gone(self); return; }
+    // The page before a reload can be reported as gone only after this one came in
+    if (!seat.online && this.online) this.#f.update(this.#ref('/' + this.#seat), { online: true }).catch(() => {});
     const rival = this.theirs, known = this.#rival; if (rival) this.#rival = rival;
     if (rival && known && rival.uid !== known.uid && rival.name !== known.name) { this.#once(); this.#win(0); } // someone new: the score starts again, with the next game
     this.#score(); this.#on.change(); this.#start();
@@ -138,7 +122,11 @@ export class Room {
     try { localStorage.setItem(WINS, JSON.stringify({ place: this.code + this.#seat, wins })); } catch {}
     this.#f.update(this.#ref('/' + this.#seat), { wins: Math.min(999, wins) }).catch(() => {});
   }
-  #gone() { if (this.#left) return; this.#close(); this.#on.lost(); }
+  #gone(self = false) {
+    if (this.#left) return;
+    this.#f.onDisconnect(this.#ref(`/${this.#seat}/online`)).cancel().catch(() => {}); // the seat is someone else's now
+    this.#close(); this.#on.lost(self);
+  }
   #close() { this.#left = true; this.#stop.forEach(f => f()); this.#stop = []; }
   // Both are ready: the host asks the server to stamp the start
   #start() {

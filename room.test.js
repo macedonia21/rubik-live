@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GAVE_UP, cleanName, newCode, outcome, readCode, readTurns, verified } from './room.js';
+import { GAVE_UP, newCode, outcome, readCode, readTurns, verified } from './room.js';
+import { cleanName, inApp, shortName } from './account.js';
 import { COUNTDOWN, INSPECTION, Race, flip } from './race.js';
 import { SOLVED, move } from './cube-model.js';
 
@@ -14,6 +15,13 @@ test('a code is found in a link or a sloppy copy', () => {
   for (const bad of ['', 'K7M2Q', 'K7M2Q0', 'https://x.y/race.html']) assert.equal(readCode(bad), '');
 });
 test('names are trimmed and short', () => { assert.equal(cleanName('  Tuấn \n Anh '), 'Tuấn Anh'); assert.equal([...cleanName('🎉'.repeat(30))].length, 10); assert.equal(cleanName('Người chơi số một'), 'Người chơi số'); });
+test('a Google name becomes a player name of whole words', () => {
+  assert.equal(shortName('Nguyễn Trần Minh Khôi'), 'Nguyễn Trần'); assert.equal(shortName(' An '), 'An'); assert.equal(shortName(null), 'Người chơi'); assert.equal(shortName('Wolfeschlegelstein'), 'Wolfeschlegels');
+});
+test('browsers built into apps are recognised', () => {
+  assert.ok(inApp('Mozilla/5.0 (Linux; Android 14; SM-S911B; wv) Chrome/140 Mobile Zalo android/12')); assert.ok(inApp('Mozilla/5.0 (iPhone) [FBAN/FBIOS;FBAV/500]'));
+  assert.ok(!inApp('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0 Safari/537.36 Edg/140.0')); assert.ok(!inApp('Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/140 Mobile Safari/537.36'));
+});
 test('who won', () => {
   assert.equal(outcome(12340, 12341), 'win'); assert.equal(outcome(12341, 12341), 'tie'); assert.equal(outcome(5, null), null);
   assert.equal(outcome(GAVE_UP, 90000), 'lose'); assert.equal(outcome(90000, GAVE_UP), 'win'); assert.equal(outcome(GAVE_UP, GAVE_UP), 'none');

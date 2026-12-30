@@ -52,8 +52,7 @@ test('guide: turns missed by Bluetooth', () => {
 });
 test('a whole solve: the clock starts at the first turn', () => {
   const p = player(), r = p.race; p.turn(...TURNS);
-  p.at(1000); r.ready(1000); assert.equal(r.stage, 'countdown'); assert.equal(r.clock(2500), 1500);
-  p.at(1000 + COUNTDOWN + 5); assert.equal(r.stage, 'inspecting');
+  p.at(1000); r.ready(1000); assert.equal(r.stage, 'inspecting'); assert.equal(r.clock(2500), INSPECTION - 1500);
   const [first, ...rest] = back(TURNS); p.at(9000); p.turn(first); assert.equal(r.stage, 'solving');
   p.at(12345); assert.equal(r.clock(12345), 3345); p.turn(...rest);
   assert.equal(r.stage, 'finished'); assert.equal(r.time, 3345); assert.equal(r.turns.length, 6);
@@ -62,11 +61,13 @@ test('a whole solve: the clock starts at the first turn', () => {
 });
 test('the clock starts by itself after 15 seconds, exactly on time even in a sleeping tab', () => {
   const p = player(), r = p.race; p.turn(...TURNS); r.ready(0);
-  p.at(60000); assert.equal(r.stage, 'solving'); assert.equal(r.clock(60000), 60000 - COUNTDOWN - INSPECTION);
+  p.at(60000); assert.equal(r.stage, 'solving'); assert.equal(r.clock(60000), 60000 - INSPECTION);
 });
-test('Ready needs the scrambled cube, and a turn during the countdown cancels it', () => {
+test('Ready needs the scrambled cube, and a turn during a room\'s countdown cancels it', () => {
+  const q = player(); q.turn(...TURNS); q.at(1000); q.race.ready(1000, false); q.race.tick(99000); assert.equal(q.race.stage, 'inspecting'); // no limit: only a turn starts the clock
+  q.at(100000); q.turn(back(TURNS)[0]); assert.deepEqual([q.race.stage, q.race.clock(100500)], ['solving', 500]);
   const p = player(), r = p.race; r.ready(0); assert.equal(r.stage, 'scrambling');
-  p.turn(...TURNS); r.ready(0); p.at(1000); p.turn('U');
+  p.turn(...TURNS); r.begin(0); assert.equal(r.stage, 'countdown'); assert.equal(r.clock(1500), COUNTDOWN - 1500); p.at(1000); p.turn('U');
   assert.equal(r.stage, 'scrambling'); assert.ok(r.early); assert.deepEqual(r.guide.fix, ["U'"]);
   p.turn('U'); assert.ok(r.early); p.turn('U2'); assert.equal(r.stage, 'ready'); assert.ok(!r.early);
 });

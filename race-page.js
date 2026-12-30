@@ -1,17 +1,22 @@
-// The race page. Alone, any cube: scramble it as shown and time it with the spacebar.
+// The race page, for signed-in visitors (account.js). Alone, any cube: scramble it as shown and time it with the spacebar.
 // A smart cube: the page also checks the scramble, gives time to look, and starts and stops the clock itself.
 // In an online room (room.js) two players with smart cubes get the same scramble and the same countdown.
+import { Account, cleanName, inApp } from './account.js';
 import { CubeConnection } from './cube-connection.js';
 import { SOLVED, move } from './cube-model.js';
 import { CubeView } from './cube-view.js?v=2';
-import { Race, addTurn, clockText, flip } from './race.js?v=3';
-import { GAVE_UP, Room, cleanName, outcome, readCode, scrambled } from './room.js?v=3';
-import { Stopwatch, addTime, loadTimes, removeTime, summary } from './times.js';
+import { INSPECTION, Race, addTurn, clockText, flip } from './race.js?v=5';
+import { GAVE_UP, Room, outcome, readCode, scrambled } from './room.js?v=6';
+import { Stopwatch, dropOldTimes, oldTimes, summary } from './times.js?v=3';
 
 const $ = id => document.getElementById(id), now = () => performance.now();
 let race = null, scramble = '', said = ['off', ''], askingMac = false, view = null;
-let plain = true, watch = new Stopwatch(), latest = null; // plain: the spacebar timer. latest: the time just added to the list
-const timing = () => plain && !conn.busy && !askingMac;
+let plain = true, watch = null, latest = null; // plain: the spacebar timer. latest: the time just added to the list
+let look = true; try { look = localStorage.getItem('rubik3-look') !== '0'; } catch {} // 15 seconds to look before the clock, when alone
+const newWatch = () => new Stopwatch(look ? INSPECTION : 0);
+watch = newWatch();
+const account = new Account(accountChanged), loadTimes = () => account.times?.list() ?? [];
+const timing = () => account.uid && plain && !conn.busy && !askingMac;
 let room = null, pressed = false, entering = false; // pressed: Ready was pressed in this room and still counts
 try {
   view = new CubeView($('cube')); const canvas = $('cube').querySelector('canvas'); canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'Khối Rubik 3D');
@@ -52,7 +57,7 @@ const make = () => new Promise((done, failed) => { maker.onmessage = e => done(e
 let ahead = make();
 async function newRace() {
   if (room) { room.next(await ahead); ahead = make(); ahead.catch(() => {}); return; }
-  race = null; latest = null; watch = new Stopwatch(); render();
+  race = null; latest = null; watch = newWatch(); render();
   let mine; try { mine = await ahead; } catch { said = ['bad', 'Không tạo được công thức xáo trộn. Hãy tải lại trang.']; render(); return; }
   if (room) return; // joined a room meanwhile: its race has begun. This scramble stays for later
   scramble = mine; ahead = make(); ahead.catch(() => {});
@@ -63,14 +68,15 @@ function restart() {
   if (plain && !room) view?.show(race.guide.turns.reduce(move, SOLVED)); // what the cube should look like once scrambled
   render();
 }
-function usePlain() { plain = true; askingMac = false; said = ['off', '']; watch = new Stopwatch(); if (race?.stage === 'finished') newRace(); else if (race) restart(); else render(); }
+function usePlain() { plain = true; askingMac = false; said = ['off', '']; watch = newWatch(); if (race?.stage === 'finished') newRace(); else if (race) restart(); else render(); }
 
 /* ---------- The online room ---------- */
 let game = 0; // the game number `race` belongs to
 // Keeps this page's race and the room in step. Called after every turn and every change in the room
 function follow() {
   if (!room?.game) return;
-  if (room.game.n !== game) { game = room.game.n; scramble = room.game.scramble; pressed = false; latest = null; restart(); }
+  // The scramble too: when both press Rematch at once, only one new game counts, and it has the same number
+  if (room.game.n !== game || room.game.scramble !== scramble) { game = room.game.n; scramble = room.game.scramble; pressed = false; latest = null; restart(); }
   if (!race) return;
   if (room.mine.time != null) { if (race.stage !== 'finished') race.end(room.mine.time === GAVE_UP ? null : room.mine.time, now()); return; }
   const began = room.startedAt, going = ['countdown', 'inspecting', 'solving'].includes(race.stage);
@@ -99,11 +105,14 @@ function showRival() {
   const more = p.turns.slice(rival.count).map(t => t.m); if (!more.length) return;
   rival.layout = more.reduce(move, rival.layout); rival.count = p.turns.length; rivalView.show(rival.layout, more);
 }
+// Which room this tab is in, so that loading the page again goes straight back to it
+function inRoom(code) { try { sessionStorage.setItem('rubik3-room', code); } catch {} }
+const wasInRoom = code => { try { return !!code && sessionStorage.getItem('rubik3-room') === code; } catch { return false; } };
 const enter = async open => {
   entering = true; roomError(''); render();
   try {
-    room = await open({ change() { if (room) { follow(); render(); } }, lost() { room = null; leftRoom('Chỗ của bạn trong phòng đã có người khác.'); } });
-    plain = false; game = 0; latest = null; watch = new Stopwatch(); history.replaceState(null, '', room.link); $('rooms').close(); follow();
+    room = await open({ change() { if (room) { follow(); render(); } }, lost(self) { room = null; leftRoom(self ? 'Phòng này vừa được mở ở một cửa sổ khác bằng tài khoản của bạn.' : 'Chỗ của bạn trong phòng đã có người khác.'); } });
+    plain = false; game = 0; latest = null; watch = newWatch(); history.replaceState(null, '', room.link); $('rooms').close(); inRoom(room.code); follow();
   } catch (e) {
     console.warn(e);
     roomError({ missing: 'Không có phòng này. Hãy kiểm tra lại mã phòng.', full: 'Phòng đã đủ hai người. Nếu bạn vừa đóng trang, hãy chờ một phút rồi thử lại.' }[e.code] ?? 'Không vào được phòng. Hãy kiểm tra mạng rồi thử lại.');
@@ -112,18 +121,17 @@ const enter = async open => {
   entering = false; render();
 };
 function leftRoom(text = '') {
+  inRoom('');
   history.replaceState(null, '', location.pathname); plain = !conn.connected; pressed = false; said = text ? ['bad', text] : conn.connected ? said : ['off', '']; newRace();
 }
 function roomError(text) { $('roomError').hidden = !text; $('roomError').textContent = text; }
 function askRoom(code = '') {
-  try { $('name').value ||= localStorage.getItem('rubik3-name') || ''; } catch {}
-  $('code').value = code; roomError(''); $('rooms').showModal(); ($('name').value ? code ? $('join') : $('create') : $('name')).focus();
+  $('name').value = account.name; $('code').value = code; roomError(''); $('rooms').showModal(); ($('name').value ? code ? $('join') : $('create') : $('name')).focus();
 }
 function myName() {
   const name = cleanName($('name').value);
   if (!name) { roomError('Hãy nhập tên của bạn.'); $('name').focus(); return ''; }
-  try { localStorage.setItem('rubik3-name', name); } catch {}
-  return name;
+  account.rename(name); return name;
 }
 const STATE = { win: 'Bạn thắng!', lose: 'Bạn thua ván này.', tie: 'Hoà!', none: 'Cả hai đều bỏ cuộc.' };
 const timeText = ms => ms === GAVE_UP ? 'bỏ cuộc' : clockText(ms);
@@ -144,18 +152,21 @@ function renderRoom() {
 
 /* ---------- Personal times ---------- */
 function keep(ms) {
+  if (!account.times) return; // signed out in another tab during the solve
   const best = summary(loadTimes()).best;
-  latest = { ms, at: Date.now(), scramble };
-  latest.kept = addTime({ ...latest }); latest.record = best != null && ms < best;
+  latest = { ms: Math.max(1, Math.floor(ms)), at: Date.now(), scramble, by: room ? 'room' : timing() ? 'key' : 'cube' };
+  account.times.add(latest); latest.record = best != null && latest.ms < best; account.send();
 }
+function forget(at) { account.times.remove(at); if (latest?.at === at) latest = null; account.send(); render(); }
 function resultText() {
   if (!latest) return 'Đã xoá lần này.';
-  if (!latest.kept) return 'Trình duyệt không cho lưu thời gian này.';
   const { best, five } = summary(loadTimes());
   return `Kỷ lục: ${clockText(best)}` + (five ? ` · Trung bình 5 lần gần nhất: ${clockText(five)}` : '');
 }
+let shownTimes = '';
+const timesKey = () => loadTimes().map(t => t.at).join();
 function showTimes() {
-  const times = loadTimes(), { best, five } = summary(times);
+  const times = loadTimes(), { best, five } = summary(times); shownTimes = timesKey();
   $('timesSub').textContent = times.length ? `${times.length} lần giải · Kỷ lục ${clockText(best)}` + (five ? ` · Trung bình 5 lần gần nhất ${clockText(five)}` : '') : 'Chưa có lần giải nào.';
   $('list').replaceChildren(...times.reverse().map(t => {
     const li = document.createElement('li'), ms = document.createElement('b'), at = document.createElement('time'), x = document.createElement('button');
@@ -164,31 +175,100 @@ function showTimes() {
     x.textContent = 'Xoá'; x.setAttribute('aria-label', 'Xoá ' + ms.textContent);
     x.onclick = () => { // asks once more, on the button itself
       if (!x.className) { x.className = 'sure'; x.textContent = 'Xoá thật?'; return; }
-      removeTime(t.at); if (latest?.at === t.at) latest = null; showTimes(); render();
+      forget(t.at); showTimes();
     };
     li.append(ms, at, x); return li;
   }));
 }
 
+/* ---------- The account ---------- */
+const PROBLEM = {
+  'auth/popup-blocked': 'Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên (pop-up) cho trang này, rồi bấm lại.',
+  'auth/popup-closed-by-user': 'Bạn chưa đăng nhập xong. Bấm lại nút Đăng nhập để thử lại.',
+  'auth/network-request-failed': 'Không có mạng. Lần đăng nhập đầu tiên cần có mạng.',
+  'auth/unauthorized-domain': 'Địa chỉ web này chưa được phép đăng nhập. Hãy mở trang bằng địa chỉ chính thức.',
+  'auth/operation-not-allowed': 'Trang chưa bật đăng nhập bằng Google.',
+};
+const APP = 'Bạn đang mở trang bên trong một ứng dụng, nơi Google có thể không cho đăng nhập. Nếu không được, hãy mở link này bằng Chrome, Edge hoặc Safari.';
+let signProblem = '', greeted = null, invited = new URLSearchParams(location.search).get('room');
+function accountChanged() {
+  if (!account.uid && greeted) { // signed out, here or in another tab
+    greeted = null; for (const d of document.querySelectorAll('dialog[open]')) d.close();
+    if (room) { room.leave(); room = null; leftRoom(); }
+    if (conn.connected) conn.disconnect(); usePlain(); latest = null;
+  }
+  if (account.uid && greeted !== account.uid) { greeted = account.uid; signProblem = ''; welcome(); }
+  if ($('times').open && timesKey() !== shownTimes) showTimes();
+  if ($('account').open) showAccount(); render();
+}
+// First the times from before there were accounts, then the room someone was invited to
+function welcome() {
+  let asked = true; try { asked = localStorage.getItem('rubik3-times-asked'); } catch {}
+  const n = oldTimes().length; if (asked || !n) { answerInvite(); return; }
+  $('oldText').textContent = `Trình duyệt này đang giữ ${n} lần giải từ trước khi có tài khoản. Chuyển chúng vào tài khoản của bạn?`; $('old').showModal();
+}
+function moveOld() { account.times.add(...oldTimes()); dropOldTimes(); account.send(); render(); }
+function answerInvite() {
+  if (!invited) return; const code = readCode(invited), text = invited; invited = null;
+  if (wasInRoom(code)) enter(on => Room.join(account, code, account.name, on)); else askRoom(code || text);
+}
+$('old').onclose = () => { try { localStorage.setItem('rubik3-times-asked', '1'); } catch {} if ($('old').returnValue === 'move' && account.times) moveOld(); if (account.uid) answerInvite(); };
+$('login').onclick = async () => {
+  if (account.state === 'failed') { location.reload(); return; }
+  signProblem = ''; render();
+  try { await account.signIn(); } catch (e) { if (e.code === 'auth/cancelled-popup-request') return; console.warn(e); signProblem = PROBLEM[e.code] ?? 'Không đăng nhập được. Hãy thử lại.'; render(); }
+};
+function showAccount() {
+  const { added, removed } = account.times.unsent(), n = added.length + removed.length, old = oldTimes().length;
+  put('saved', !n ? 'Mọi thời gian đã được lưu vào tài khoản.' : `${n} thay đổi chưa được lưu vào tài khoản. ` + (account.refused ? 'Máy chủ đã từ chối. Hãy thử tải lại trang.' : 'Trang sẽ tự gửi khi có mạng.')); $('saved').className = n ? 'say bad' : 'sub';
+  put('moveOld', old ? `Chuyển ${old} lần giải cũ vào tài khoản` : null);
+}
+function calm() { for (const [id, text] of [['signOut', 'Đăng xuất'], ['erase', 'Xoá tài khoản']]) { $(id).textContent = text; $(id).className = ''; $(id).disabled = false; } put('accountError', null); }
+$('who').onclick = () => { $('myName').value = account.name; calm(); showAccount(); $('account').showModal(); };
+$('accountForm').onsubmit = e => { e.preventDefault(); const name = cleanName($('myName').value); if (!name) { put('accountError', 'Hãy nhập tên của bạn.'); return; } account.rename(name); $('account').close(); };
+$('accountClose').onclick = () => $('account').close();
+$('moveOld').onclick = () => { moveOld(); showAccount(); };
+$('signOut').onclick = async () => {
+  const { added, removed } = account.times.unsent(), n = added.length + removed.length;
+  if (n && !$('signOut').className) { $('signOut').className = 'sure'; $('signOut').textContent = 'Vẫn đăng xuất?'; put('accountError', `${n} thay đổi chưa được lưu vào tài khoản và sẽ mất nếu bạn đăng xuất bây giờ.`); return; }
+  try { await account.signOut(); } catch (e) { console.warn(e); put('accountError', 'Không đăng xuất được khi chưa có mạng.'); }
+};
+$('erase').onclick = async () => {
+  if (!$('erase').className) { $('erase').className = 'sure'; $('erase').textContent = 'Xoá thật?'; put('accountError', 'Mọi thời gian và tên của bạn ở trang này sẽ bị xoá, không lấy lại được. Tài khoản Google của bạn không bị ảnh hưởng.'); return; }
+  $('erase').disabled = true;
+  try { await account.remove(); } catch (e) { console.warn(e); if (account.uid) { calm(); put('accountError', 'Chưa xoá được tài khoản. Hãy kiểm tra mạng rồi thử lại.'); } }
+};
+
 /* ---------- What the page shows ---------- */
-const HOLD = 'Giữ rồi thả để bắt đầu';
+const HOLD = 'Giữ rồi thả để bắt đầu', LOOK = 'Bắt đầu 15 giây quan sát';
 function put(id, text) { $(id).hidden = text == null; if (text != null && $(id).textContent !== text) $(id).textContent = text; }
 function say(text, kind = '') { put('say', text); $('say').className = 'say ' + kind; }
 function render() {
-  const on = conn.connected && conn.readable, stage = race?.stage, byHand = timing(), running = byHand ? watch.stage === 'running' : ['inspecting', 'solving'].includes(stage), over = byHand ? watch.stage === 'stopped' : stage === 'finished';
+  const inside = !!account.uid; document.body.classList.toggle('outside', !inside);
+  put('login', inside || account.state === 'wait' ? null : account.state === 'failed' ? 'Tải lại trang' : 'Đăng nhập');
+  if (!inside) {
+    cancelAnimationFrame(frame); renderRoom();
+    if (account.state === 'wait') say('Đang tải…'); else if (account.state === 'failed') say('Không tải được phần đăng nhập. Hãy kiểm tra mạng rồi tải lại trang.', 'bad');
+    else say(signProblem || (invited ? 'Đăng nhập để vào phòng đấu.' : 'Đăng nhập để bấm giờ và đấu online.'), signProblem ? 'bad' : '');
+    put('sub', account.state !== 'out' ? null : inApp(navigator.userAgent) ? APP : 'Thời gian của bạn được lưu vào tài khoản và xem được trên mọi thiết bị. Đối thủ chỉ thấy tên của bạn, không thấy email.');
+    return;
+  }
+  const on = conn.connected && conn.readable, stage = race?.stage, byHand = timing(), running = byHand ? watch.stage === 'running' : ['inspecting', 'solving'].includes(stage), looking = byHand && watch.looked && ['looking', 'holding'].includes(watch.stage), over = byHand ? watch.stage === 'stopped' : stage === 'finished';
   const show = { clock: false, fix: null, turns: false, sub: null, main: null, sync: false, skip: false, smart: false, plain: false };
   $('link').hidden = !conn.connected; $('link').disabled = running;
+  $('who').disabled = running || looking || !!room || entering; $('whoName').textContent = account.name; $('who').dataset.letter = [...account.name][0]?.toUpperCase() ?? '';
   const waiting = room && !room.theirs?.online && !over && !running, result = room && over ? outcome(room.mine.time, room.theirs?.time) : null;
   if (byHand) {
     if (!race) say(said[0] === 'bad' ? said[1] : 'Đang tạo công thức xáo trộn…', said[0] === 'bad' ? 'bad' : '');
-    else if (watch.stage === 'holding') { say('Thả ra để bắt đầu.', 'ok'); show.clock = true; show.main = HOLD; }
+    else if (watch.stage === 'holding') { say(look && !looking ? 'Thả ra để bắt đầu quan sát.' : 'Thả ra để bắt đầu.', 'ok'); show.clock = true; show.main = look && !looking ? LOOK : HOLD; }
+    else if (looking) { say('Quan sát khối trong 15 giây.'); show.clock = true; show.sub = 'Giữ phím cách rồi thả ra để bắt đầu giải. Hết 15 giây, đồng hồ tự chạy.'; show.main = HOLD; }
     else if (running) { say('Giải đi!'); show.clock = true; show.sub = 'Bấm phím cách hoặc chạm vào màn hình để dừng.'; }
     else if (over) { say(latest?.record ? 'Kỷ lục mới!' : 'Xong!', 'ok'); show.clock = true; show.sub = resultText(); show.main = 'Ván mới'; }
     else {
       const failed = said[1] && said[0] !== 'ok';
       say(failed ? said[1] : 'Xáo trộn khối theo công thức này, cho tới khi giống khối 3D.', said[0] === 'bad' ? 'bad' : '');
-      show.turns = show.skip = show.smart = true; show.main = HOLD;
-      show.sub = 'Cầm khối: trắng ở trên, xanh lá ở trước. Giữ phím cách rồi thả ra để bắt đầu, bấm lần nữa để dừng.';
+      show.turns = show.skip = show.smart = true; show.main = look ? LOOK : HOLD;
+      show.sub = 'Cầm khối: trắng ở trên, xanh lá ở trước. ' + (look ? 'Bấm phím cách để bắt đầu 15 giây quan sát.' : 'Giữ phím cách rồi thả ra để bắt đầu, bấm lần nữa để dừng.');
     }
   } else if (!conn.connected && !over) {
     show.plain = !conn.busy && !running && !room;
@@ -209,10 +289,12 @@ function render() {
       show.sub = 'Cầm khối: trắng ở trên, xanh lá ở trước.';
       if (!g.done && !g.half && !room) show.skip = true;
     }
-  } else if (stage === 'ready' && pressed) { say(waiting ? 'Bạn đã sẵn sàng. Hãy gửi link phòng cho đối thủ.' : 'Bạn đã sẵn sàng. Chờ đối thủ…', 'ok'); show.sub = 'Đặt khối xuống và đừng xoay. Đếm ngược bắt đầu khi cả hai cùng sẵn sàng.'; }
-  else if (stage === 'ready') { say('Khối đã xáo trộn đúng.', 'ok'); show.sub = 'Bấm Sẵn sàng, rồi đặt khối xuống. Bạn có 15 giây để quan sát trước khi giải.'; show.main = 'Sẵn sàng'; }
+  } else if (stage === 'ready' && pressed) { say(waiting ? 'Bạn đã sẵn sàng. Hãy gửi link phòng cho đối thủ.' : 'Bạn đã sẵn sàng. Chờ đối thủ…', 'ok'); show.sub = 'Đặt khối xuống và đừng xoay. Khi cả hai cùng sẵn sàng: đếm ngược 3 giây, rồi 15 giây quan sát.'; }
+  else if (stage === 'ready' && armed) { say(look ? 'Thả ra để bắt đầu quan sát.' : 'Thả ra, rồi xoay nước đầu tiên.', 'ok'); show.clock = true; show.main = look ? LOOK : HOLD; }
+  else if (stage === 'ready') { say('Khối đã xáo trộn đúng.', 'ok'); show.sub = room ? 'Đặt khối xuống, rồi bấm Sẵn sàng hoặc phím cách. Bạn có 15 giây để quan sát trước khi giải.' : look ? 'Bấm phím cách để bắt đầu 15 giây quan sát. Đồng hồ chạy khi bạn xoay nước đầu tiên.' : 'Giữ phím cách rồi thả ra. Đồng hồ chạy khi bạn xoay nước đầu tiên.'; show.main = room ? 'Sẵn sàng' : look ? LOOK : HOLD; }
   else if (stage === 'countdown') { say('Chuẩn bị. Đừng xoay khối.'); show.clock = true; }
-  else if (stage === 'inspecting') { say('Quan sát khối. Đồng hồ chạy khi bạn xoay nước đầu tiên.'); show.clock = true; }
+  else if (stage === 'inspecting' && race.limit === Infinity) { say('Xoay nước đầu tiên để bắt đầu.', 'ok'); show.clock = true; }
+  else if (stage === 'inspecting') { say('Quan sát khối trong 15 giây.'); show.clock = true; show.sub = 'Đồng hồ chạy khi bạn xoay nước đầu tiên. Hết 15 giây, đồng hồ tự chạy.'; }
   else if (stage === 'solving') { say('Giải đi!'); show.clock = true; }
   else if (room) {
     say(result ? STATE[result] : room.theirs?.online ? 'Chờ đối thủ giải xong…' : 'Đối thủ đã rời phòng.', result === 'win' ? 'ok' : '');
@@ -222,17 +304,18 @@ function render() {
   else if (race.time == null) { say('Bạn đã bỏ cuộc.'); show.main = 'Ván mới'; }
   else { say(latest?.record ? 'Kỷ lục mới!' : 'Xong!', 'ok'); show.clock = true; show.sub = `${race.turns.map(t => t[1]).reduce(addTurn, []).length} nước xoay · ${resultText()}`; show.main = 'Ván mới'; }
 
-  renderRoom(); $('online').hidden = !!room || running || over || entering || watch.stage === 'holding' || askingMac || conn.busy;
+  renderRoom(); $('online').hidden = !!room || running || looking || over || entering || watch.stage === 'holding' || askingMac || conn.busy;
   for (const id of ['create', 'join']) $(id).disabled = entering;
   $('macForm').hidden = !askingMac; if (askingMac) show.main = null;
   put('fix', show.fix); put('sub', show.sub); put('main', show.main);
-  $('all').hidden = conn.connected || conn.busy || over || running || byHand && !said[1];
-  $('smart').hidden = !show.smart; $('plain').hidden = !show.plain; $('drop').hidden = !over || !latest?.kept || !!room;
-  const best = !running && watch.stage !== 'holding' && (byHand || over) ? summary(loadTimes()).best : null;
+  $('all').hidden = conn.connected || conn.busy || over || running || looking || byHand && !said[1];
+  $('smart').hidden = !show.smart; $('plain').hidden = !show.plain; $('drop').hidden = !over || !latest || !!room;
+  const best = !running && !looking && watch.stage !== 'holding' && !askingMac && stage !== 'countdown' && (!room || over) ? summary(loadTimes()).best : null;
   put('stats', best == null ? null : over ? 'Thành tích' : 'Kỷ lục ' + clockText(best));
   if (view) $('views').hidden = byHand && running; // a tap anywhere stops the clock then
-  document.body.classList.toggle('timing', byHand && running); $('main').classList.toggle('hold', show.main === HOLD);
-  $('sync').hidden = !show.sync; $('skip').hidden = !show.skip; $('quit').hidden = !running;
+  document.body.classList.toggle('timing', byHand && running); $('main').classList.toggle('hold', [HOLD, LOOK].includes(show.main));
+  $('look').hidden = !!room || running || looking || watch.stage === 'holding'; $('look').textContent = `Quan sát 15 giây: ${look ? 'bật' : 'tắt'}`; $('look').setAttribute('aria-pressed', look);
+  $('sync').hidden = !show.sync; $('skip').hidden = !show.skip; $('quit').hidden = !running && !looking;
   $('turns').hidden = !show.turns;
   if (show.turns) {
     const g = race.guide, list = $('turns');
@@ -249,14 +332,19 @@ function tick() {
   cancelAnimationFrame(frame);
   if (!race || $('clock').hidden) return;
   if (timing()) {
-    put('clock', clockText(watch.clock(now())));
-    $('clock').className = 'clock' + (watch.stage === 'holding' ? ' hold' : '');
-    if (watch.stage === 'running') frame = requestAnimationFrame(tick);
+    const t = now(), before = watch.stage; watch.tick(t);
+    if (watch.stage !== before) { render(); return; }
+    const down = watch.looked && ['looking', 'holding'].includes(watch.stage), left = watch.left(t);
+    put('clock', down ? String(Math.ceil(left / 1000)) : clockText(watch.clock(t)));
+    $('clock').className = 'clock' + (watch.stage === 'holding' ? ' hold' : down ? left < 5000 ? ' hurry' : ' look' : '');
+    if (down || watch.stage === 'running') frame = requestAnimationFrame(tick);
     return;
   }
+  if (armed && race.stage === 'ready') { put('clock', look ? '15' : clockText(0)); $('clock').className = 'clock hold'; return; }
   const before = race.stage, t = now(); race.tick(t);
   if (race.stage !== before) { follow(); render(); return; }
   const left = race.clock(t), down = race.stage === 'countdown' || race.stage === 'inspecting';
+  if (left === Infinity) { put('clock', clockText(0)); $('clock').className = 'clock hold'; return; } // the first turn starts it
   put('clock', down ? String(Math.ceil(left / 1000)) : clockText(left));
   $('clock').className = 'clock' + (race.stage === 'inspecting' ? left < 5000 ? ' hurry' : ' look' : '');
   if (race.stage !== 'finished') frame = requestAnimationFrame(tick);
@@ -264,6 +352,8 @@ function tick() {
 
 /* ---------- The spacebar timer. Holding the button works like holding the spacebar, for phones ---------- */
 let stopped = -Infinity; // so that a double press on the way out doesn't also leave the result
+let armed = false; // alone with a scrambled smart cube: the button or the spacebar is being held
+const canArm = () => !timing() && !room && conn.connected && race?.stage === 'ready';
 function press(t) {
   if (!race) return;
   if (watch.stage === 'stopped') { if (t - stopped > 600) newRace(); return; }
@@ -271,49 +361,57 @@ function press(t) {
   if (watch.stage === 'stopped') { stopped = t; keep(watch.time); }
   render();
 }
-function release(t) { if (watch.stage === 'holding') { watch.release(t); render(); } }
-function letGo() { if (watch.stage === 'holding') { watch.letGo(); render(); } }
-const isSpace = e => e.code === 'Space' && timing() && !$('times').open && !$('rooms').open && !e.target.closest?.('input');
-addEventListener('keydown', e => { if (isSpace(e)) { e.preventDefault(); if (!e.repeat) press(e.timeStamp); } });
+function release(t) { if (armed) { armed = false; if (canArm()) race.ready(now(), look); render(); return; } if (watch.stage === 'holding') { watch.release(t); render(); } }
+function letGo() { if (armed) { armed = false; render(); } if (watch.stage === 'holding') { watch.letGo(); render(); } }
+// With a smart cube the spacebar is held the same way before a solve; otherwise it presses the yellow button, whichever button was clicked last
+const isSpace = e => e.code === 'Space' && account.uid && !document.querySelector('dialog[open]') && !e.target.closest?.('input');
+addEventListener('keydown', e => {
+  if (!isSpace(e)) return;
+  e.preventDefault(); if (e.repeat) return;
+  if (timing()) press(e.timeStamp); else if (canArm()) { armed = true; render(); } else if (!$('main').hidden) $('main').click();
+});
 addEventListener('keyup', e => { if (isSpace(e)) { e.preventDefault(); release(e.timeStamp); } });
 addEventListener('blur', letGo);
 addEventListener('pointerdown', e => {
-  if (!timing() || !e.isPrimary || e.button) return;
-  if (watch.stage === 'running' ? !e.target.closest('#quit') : watch.stage === 'idle' && e.target.closest('#main')) { e.preventDefault(); press(e.timeStamp); }
+  if (!e.isPrimary || e.button) return;
+  if (canArm() && e.target.closest('#main')) { e.preventDefault(); armed = true; render(); return; }
+  if (!timing()) return;
+  if (watch.stage === 'running' ? !e.target.closest('#quit') : ['idle', 'looking'].includes(watch.stage) && e.target.closest('#main')) { e.preventDefault(); press(e.timeStamp); }
 });
 addEventListener('pointerup', e => { if (e.isPrimary) release(e.timeStamp); });
 addEventListener('pointercancel', letGo);
-$('main').oncontextmenu = e => { if (timing()) e.preventDefault(); };
+$('main').oncontextmenu = e => { if (timing() || armed) e.preventDefault(); };
 
 $('stats').onclick = () => { showTimes(); $('times').showModal(); };
-$('drop').onclick = () => { removeTime(latest.at); latest = null; render(); };
+$('drop').onclick = () => forget(latest.at);
 $('smart').onclick = () => conn.connect();
+$('look').onclick = () => { look = !look; try { localStorage.setItem('rubik3-look', look ? '1' : '0'); } catch {} if (watch.stage === 'idle') watch = newWatch(); render(); };
 $('plain').onclick = usePlain;
-$('main').onclick = () => {
+$('main').onclick = e => {
   if (timing()) { if (watch.stage === 'stopped') press(now()); return; }
   if (race?.stage === 'finished') newRace();
   else if (!conn.connected) conn.connect();
   else if (race && room) { if (race.stage === 'ready') { pressed = true; room.ready(true).catch(() => { pressed = false; render(); }); follow(); render(); } }
-  else if (race) { race.ready(now()); render(); }
+  else if (race && !e.detail) { race.ready(now(), look); render(); } // Enter; a pointer has already been released above
 };
 $('all').onclick = () => conn.connect(true);
 $('link').onclick = () => conn.disconnect();
 $('macForm').onsubmit = e => { e.preventDefault(); conn.giveMac($('mac').value); };
 $('sync').onclick = () => { conn.sync(SOLVED); view?.show(conn.layout); restart(); };
 $('skip').onclick = newRace;
-$('quit').onclick = () => { if (timing()) watch = new Stopwatch(); else { race.giveUp(now()); room?.finish(GAVE_UP); } render(); };
+$('quit').onclick = () => { if (timing()) watch = newWatch(); else { race.giveUp(now()); room?.finish(GAVE_UP); } render(); };
 
 $('online').onclick = () => askRoom();
 $('create').onclick = () => {
   const name = myName();
-  if (name) enter(async on => { const s = await ahead; ahead = make(); ahead.catch(() => {}); return Room.create(name, s, on); });
+  if (name) enter(async on => { const s = await ahead; ahead = make(); ahead.catch(() => {}); return Room.create(account, name, s, on); });
 };
 $('roomForm').onsubmit = e => {
   e.preventDefault(); if (entering) return;
   if (!$('code').value.trim() && document.activeElement === $('name')) { $('create').click(); return; } // Enter in the name box
   const name = myName(), code = readCode($('code').value); if (!name) return;
   if (!code) { roomError('Mã phòng gồm 6 chữ và số, ví dụ K7M2QX.'); $('code').focus(); return; }
-  enter(on => Room.join(code, name, on));
+  enter(on => Room.join(account, code, name, on));
 };
 $('roomClose').onclick = () => $('rooms').close();
 $('copy').onclick = async () => {
@@ -324,8 +422,4 @@ $('copy').onclick = async () => {
 $('leave').onclick = () => { if (['inspecting', 'solving'].includes(race?.stage)) room.finish(GAVE_UP); room.leave(); room = null; leftRoom(); };
 
 newRace();
-const invited = new URLSearchParams(location.search).get('room');
-if (invited) {
-  let name = ''; try { name = cleanName(localStorage.getItem('rubik3-name') || ''); } catch {}
-  if (name && readCode(invited)) enter(on => Room.join(readCode(invited), name, on)); else askRoom(readCode(invited) || invited);
-}
+account.start(); render();

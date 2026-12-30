@@ -3,52 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Xáo trộn Rubik 3x3</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="cube-player.css">
-<style>
-/* Only the 3D cube, filling the window. Above it all the turns slide past, below it the buttons */
-.scr{--reel:clamp(36px,min(9vh,13vw),72px);--top:calc(var(--reel) + 128px);background:var(--stage);overflow:hidden}
-.scr .stage{position:relative;top:0;height:100vh;height:100dvh;border-radius:0}
-.scr .fig{flex:1;height:auto;min-height:0}
-.scr .fig canvas{top:var(--top);height:calc(100% - var(--top))}
-.scr .toplink{display:flex;align-items:center;white-space:pre;position:absolute;left:10px;top:10px;background:#2a2e36;color:#eef0f3;border-color:#3a3f49;border-radius:10px;font-size:14px;padding:0 14px}
-.scr .cur.cur.cur{left:0;right:0;top:66px;bottom:auto;font-size:var(--reel);text-align:center}
-.scr .reel{--gap:1.4em;width:100%;overflow:hidden;height:1.1em;-webkit-mask:linear-gradient(90deg,#0000,#000 18% 82%,#0000);mask:linear-gradient(90deg,#0000,#000 18% 82%,#0000)}
-.scr .reel span{left:50%;opacity:max(.16,.75 - var(--d)*.1)}
-.scr .reel .main{opacity:1}
-.scr .cur small{width:auto;font-size:14px;margin-top:4px}
-.scr .hold3d{position:absolute;left:12px;right:12px;top:calc(var(--reel) + 100px);margin:0;text-align:center;font-size:13px;color:#b4bac3;pointer-events:none}
-.scr .ctl{justify-content:center}
-.scr .ctl .new{background:var(--acc);border-color:var(--acc);color:#17191d;font-weight:800;font-size:16px;padding:0 20px}
-.scr .speed{margin-left:0}
-@media(max-width:520px){.scr .toplink span{display:none}.scr .ctl{gap:6px;padding:10px 8px}.scr .ctl>button{flex:1 1 22%;min-width:0;padding:0 6px}.scr .ctl>:is(#sNew,#sEnd){flex-basis:45%}.scr .speed{font-size:0}}
-/* a phone held sideways: the turns move up between the corner buttons, to leave room for the cube */
-@media(max-height:480px) and (min-width:700px){.scr{--reel:34px;--top:92px}.scr .cur.cur.cur{top:8px;left:125px;right:320px}.scr .hold3d{top:72px}}
-</style>
+<title>Rubik 3x3 online</title>
+<!-- The scramble page is now part of the race page. This keeps old links working -->
+<meta http-equiv="refresh" content="0; url=race.html">
+<script>location.replace('race.html')</script>
 </head>
-<body class="scr">
-<main class="stage" aria-label="Khối Rubik mô phỏng">
-  <div class="fig" id="fig"><div class="load" id="load">Đang tải khối Rubik…</div>
-    <div class="cur" id="cur" aria-live="polite"></div>
-    <a class="pagelink toplink" href="./" aria-label="Về trang học">←<span> Trang học</span></a>
-    <p class="hold3d">Cầm khối đã giải: <strong>trắng ở trên, xanh lá ở trước</strong></p>
-    <div class="viewbtns"><button id="zoomOut" aria-label="Thu nhỏ" title="Thu nhỏ">−</button><button id="zoomIn" aria-label="Phóng to" title="Phóng to">+</button><button id="back" title="Xoay khung nhìn để thấy mặt sau">Nhìn mặt sau</button><button id="home" title="Về góc nhìn chuẩn">Góc chuẩn</button></div>
-  </div>
-  <div class="ctl" id="ctl">
-    <button class="new" id="sNew">Xáo trộn</button>
-    <button id="sEnd" title="Xem khối sau khi xáo trộn xong">Kết quả</button>
-    <button id="bStart" title="Về đầu tình huống (phím Home)">⟲ Về đầu</button>
-    <button id="bPrev" title="Lùi một nước (phím ←)">‹ Lùi</button>
-    <button id="bPlay" class="play" title="Phát / Dừng (phím cách)">▶ Phát</button>
-    <button id="bNext" title="Tới một nước (phím →)">Tới ›</button>
-    <div class="speed" role="group" aria-label="Tốc độ">Tốc độ
-      <button data-s="1100">Chậm</button><button data-s="600" aria-pressed="true">Vừa</button><button data-s="280">Nhanh</button></div>
-  </div>
-</main>
-<script src="three.min.js"></script>
-<script src="cube-player.js"></script>
-<script src="scramble-page.js"></script>
-</body>
+<body><a href="race.html">Mở trang bấm giờ</a></body>
 </html>

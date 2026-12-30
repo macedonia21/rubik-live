@@ -1,4 +1,4 @@
-/* The look shared by the lesson page and the scramble page: colours, the 3D stage, the move label and the play buttons */
+/* The look of the lesson page: colours, the 3D stage, the move label and the play buttons */
 :root{color-scheme:light dark;--bg:light-dark(#efede8,#14161a);--panel:light-dark(#ffffff,#1d2026);--ink:light-dark(#17191d,#eef0f3);--mute:light-dark(#5d626b,#9aa1ab);--line:light-dark(#dcd9d2,#2c3038);--stage:#1a1d22;--acc:#ff5800;--yel:#ffd500;--pc:#ff7a2f;--tc:#3d8bfd}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}

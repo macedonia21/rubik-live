@@ -17,11 +17,11 @@ button,.link{cursor:pointer;min-height:44px;padding:0 16px;border:1px solid var(
 button:disabled{opacity:.4;cursor:default}
 :is(a,button,input):focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .go{background:var(--yel);border-color:var(--yel);color:#17191d;font-weight:800;font-size:18px;min-height:56px;padding:0 32px}
-/* equal side columns keep the title in the middle whatever the buttons are */
-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:10px}
+/* equal side columns keep the title in the middle, as long as the buttons fit */
+header{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;gap:12px;padding:10px}
 h1{margin:0;font-size:18px;font-weight:800;text-align:center;line-height:1.2}
-header a{justify-self:start}.right{justify-self:end;display:flex;gap:6px}
-/* the same buttons in the same corner as on the scramble page */
+.left{justify-self:start;display:flex;align-items:center;gap:6px}#look{font-size:14px;font-weight:400;padding:0 12px}.right{justify-self:end;display:flex;justify-content:end;align-items:center;gap:6px}.right button{flex:none}
+/* how to look at the cube */
 .views{display:flex;gap:6px}.views button{font-size:14px;font-weight:400;padding:0 12px}
 #link::before{content:"";width:10px;height:10px;border-radius:50%;background:#1fa055}
 .top{padding:4px 16px 0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -34,6 +34,11 @@ header a{justify-self:start}.right{justify-self:end;display:flex;gap:6px}
 .fix{margin:0;font-weight:800;font-size:clamp(26px,5vw,40px);line-height:1.1;color:var(--bad);word-spacing:.2em}
 .clock{margin:0;font-weight:800;font-size:clamp(min(64px,17vw),15vmin,136px);line-height:1;font-variant-numeric:tabular-nums}
 .clock.look{color:var(--yel)}.clock.hold{color:var(--ok)}.clock.hurry{color:var(--bad)}
+/* signed out: only the sign-in button and the cube */
+.outside :is(#look,#who,#smart,#link,#room,#clock,#fix,#turns,#macForm,#rival,.bottom>*){display:none!important}
+#login{background:var(--yel);border-color:var(--yel);color:#17191d}
+#who{max-width:12em}#who::before{content:attr(data-letter);flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#17191d;font-size:14px;line-height:24px}#whoName{overflow:hidden;text-overflow:ellipsis}
+#account button,#old button{white-space:normal}.sure{border-color:var(--bad);color:var(--bad)}#accountForm{justify-content:start}#accountForm input{flex:1;font-family:inherit}.row{display:flex;flex-wrap:wrap;gap:8px}
 /* the timer for any cube: the button is held like the spacebar, so a long touch must not select or scroll */
 .hold{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .timing{cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -58,14 +63,23 @@ dialog h2{margin:0;font-size:18px}dialog p{margin:0}
 form{max-width:640px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
 form :is(label,p){flex-basis:100%}form label{font-weight:600}
 form input{min-height:44px;width:240px;max-width:100%;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#111317;font:16px ui-monospace,Consolas,monospace}
-@media(max-width:520px){#rival{position:static;order:-1;align-self:center;flex:none;width:150px;height:min(34%,140px)}header{grid-template-columns:auto 1fr;gap:8px}h1{grid-area:2/1/3/3}.views button{font-size:13px;padding:0 9px}h1{font-size:16px}header :is(a,#link) span{display:none}}
+@media(max-width:900px){header :is(a,#smart,#link) span{display:none}#who{max-width:8em}}
+@media(max-width:820px){header{grid-template-columns:auto 1fr;gap:8px}.left{display:contents}h1{grid-area:2/1/3/3;justify-self:start}#look{grid-area:2/1/3/3;justify-self:end}}
+@media(max-width:520px){#rival{position:static;order:-1;align-self:center;flex:none;width:150px;height:min(34%,140px)}:is(.views button,#login){font-size:13px;padding:0 7px}h1{font-size:16px}header #who span{display:none}header :is(a,#who,#smart,#link){padding:0;width:44px}#look{font-size:13px;padding:0 8px}}
+@media(max-width:350px){.right{flex-wrap:wrap}h1{font-size:14px}}
 </style>
 </head>
 <body>
 <header>
-  <a class="link" href="./" aria-label="Về trang học">←<span> Trang học</span></a>
+  <div class="left">
+    <a class="link" href="./" aria-label="Về trang học">←<span> Trang học</span></a>
+    <button id="look" hidden title="15 giây để quan sát khối trước khi bấm giờ, như trong thi đấu"></button>
+  </div>
   <h1>Rubik 3x3 online</h1>
   <div class="right">
+    <button id="login" hidden></button>
+    <button id="who" title="Tài khoản" aria-haspopup="dialog"><span id="whoName"></span></button>
+    <button id="smart" hidden title="Kết nối khối thông minh" aria-label="Kết nối khối thông minh"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg><span>Kết nối khối</span></button>
     <button id="link" hidden title="Ngắt kết nối khối" aria-label="Đã kết nối. Bấm để ngắt kết nối khối"><span>Đã kết nối</span></button>
     <div class="views" id="views"><button id="back" title="Xoay khung nhìn để thấy mặt sau">Nhìn mặt sau</button><button id="home" title="Trắng ở trên, xanh lá ở trước">Góc chuẩn</button></div>
   </div>
@@ -94,7 +108,6 @@ form input{min-height:44px;width:240px;max-width:100%;padding:0 12px;border:1px 
   <button class="go" id="main" hidden></button>
   <button id="stats" hidden aria-haspopup="dialog"></button>
   <button id="drop" hidden>Xoá lần này</button>
-  <button id="smart" hidden>Kết nối khối thông minh</button>
   <button id="online" hidden>Đấu online</button>
   <button id="plain" hidden>Bấm giờ bằng phím cách</button>
   <button id="all" hidden>Hiện mọi thiết bị</button>
@@ -121,7 +134,20 @@ form input{min-height:44px;width:240px;max-width:100%;padding:0 12px;border:1px 
     <button type="button" id="roomClose">Đóng</button>
   </form>
 </dialog>
+<dialog id="account" aria-labelledby="accountTitle">
+  <h2 id="accountTitle">Tài khoản của bạn</h2>
+  <form id="accountForm"><label for="myName">Tên mà đối thủ nhìn thấy</label><input id="myName" maxlength="20" autocomplete="nickname"><button>Đổi tên</button></form>
+  <p id="saved" role="status"></p>
+  <button id="moveOld" hidden></button>
+  <p class="say bad" id="accountError" role="alert" hidden></p>
+  <div class="row"><button id="signOut"></button><button id="erase"></button><button id="accountClose">Đóng</button></div>
+</dialog>
+<dialog id="old" aria-labelledby="oldTitle">
+  <h2 id="oldTitle">Thời gian đã lưu trước đây</h2>
+  <p id="oldText"></p>
+  <form method="dialog"><button class="go" value="move">Chuyển vào tài khoản</button><button value="leave">Để lại đây</button></form>
+</dialog>
 <script src="three.min.js"></script>
-<script type="module" src="race-page.js?v=7"></script>
+<script type="module" src="race-page.js?v=15"></script>
 </body>
 </html>
