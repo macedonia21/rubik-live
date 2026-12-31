@@ -61,3 +61,21 @@ test('telling the page the cube is solved keeps later turns right', () => {
   t.update(read(cube.turn('R'))); t.setLayout(SOLVED); assert.ok(equal(t.layout, SOLVED));
   t.update(read(cube.turn('U'))); t.update(read(cube.position())); assert.ok(equal(t.layout, move(SOLVED, 'U')));
 });
+test('lost turns are worked out, wherever they were', () => {
+  for (let n = 0; n < 150; n++) {
+    const { cube, t, read } = setup(), all = Array.from({ length: 1 + n % 8 }, () => pick(TURNS)), lost = new Set(), start = cube.layout;
+    for (let k = 0; k < 1 + n % 3; k++) lost.add(pick(all.map((_, i) => i)));
+    t.update(read(cube.turn('U'))); t.update(read(cube.position())); const from = cube.layout; assert.ok(start);
+    all.forEach((m, i) => { const message = cube.turn(m); if (!lost.has(i)) t.update(read(message)); });
+    let r = t.update(read(cube.position())); if (!r.jumped) r = t.update(read(cube.position()));
+    assert.ok(equal(t.layout, cube.layout)); if (!r.jumped) { assert.ok(equal(all.filter((_, i) => !lost.has(i)).reduce(move, from), cube.layout)); continue; }
+    assert.ok(r.all, all.join(' ')); assert.ok(equal(r.all.map(x => x[0]).reduce(move, from), cube.layout));
+    assert.deepEqual(r.all.filter(x => x[1]).map(x => x[0]), all.filter((_, i) => !lost.has(i)));
+  }
+});
+test('a position one turn ahead, right after a lost turn', () => {
+  const { cube, t, read } = setup();
+  t.update(read(cube.turn('R'))); cube.turn('U'); t.update(read(cube.turn('F'))); const late = cube.turn('L');
+  t.update(read(cube.position())); t.update(read(late)); assert.deepEqual(t.update(read(cube.position())).all?.map(x => x.join()), ['R,true', 'U,false', 'F,true', 'L,true']);
+  assert.ok(equal(t.layout, cube.layout));
+});

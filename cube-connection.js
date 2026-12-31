@@ -1,7 +1,7 @@
 // Finds a smart cube over Bluetooth and follows it. Used by the lesson page (live.js) and the race page (race-page.js).
 import { CUBE_SERVICE, CUBE_CHARACTERISTIC, parseMessage } from './giiker.js';
 import { PLACES, SOLVED, Tracker } from './cube-model.js';
-import { ASK_LAYOUT, GAN_COMMAND, GAN_COMPANIES, GAN_SERVICE, GAN_STATE, GanCipher, GanTracker, cleanMac, isGan, macFromAdvert, readMessage } from './gan.js';
+import { ASK_LAYOUT, GAN_COMMAND, GAN_COMPANIES, GAN_SERVICE, GAN_STATE, GanCipher, GanTracker, cleanMac, isGan, macFromAdvert, readMessage } from './gan.js?v=2';
 
 const XIAOMI = 0x038f, MAC_KEY = 'rubik3-gan-mac';
 const FILTERS = { filters: [{ manufacturerData: [{ companyIdentifier: XIAOMI }] }, { services: [CUBE_SERVICE] },
@@ -62,7 +62,7 @@ async function openGan(d, server, mac, heard) {
     status(kind, text)     a line for the user; kind is off, wait, ok or bad
     change()               connected or busy changed
     ready()                connected and the first position is known
-    turn(moves, jumped)    page moves to play; jumped: turns were lost, so draw `layout` again
+    turn(moves, jumped, all)   page moves to play; jumped: turns were lost, so draw `layout` again; all: see GanTracker
     askMac(saved)          a GAN cube needs its MAC address: show a form and call giveMac()
     note(text)             a line for the diagnostic log */
 export class CubeConnection {
@@ -176,9 +176,9 @@ export class CubeConnection {
   }
 
   #ganTurn(message) {
-    const { moves, jumped } = this.tracker.update(message);
-    if (message.move || jumped) this.#on.note(`${message.move ? 'turn #' + message.serial + ' ' + message.move : 'position differs'} | screen ${jumped ? 'REDRAW' : moves.join(' ') || 'no change'}`);
-    this.#on.turn(moves, jumped);
+    const { moves, jumped, all } = this.tracker.update(message);
+    if (message.move || jumped) this.#on.note(`${message.move ? 'turn #' + message.serial + ' ' + message.move : 'position differs'} | screen ${jumped ? 'REDRAW ' + (all ? 'found ' + all.filter(t => !t[1]).map(t => t[0]).join(' ') : 'turns unknown') : moves.join(' ') || 'no change'}`);
+    this.#on.turn(moves, jumped, all);
   }
   #xiaomiTurn(raw, source = 'event') {
     const message = parseMessage(raw);

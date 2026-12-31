@@ -128,6 +128,11 @@
             }
           }
         },
+        "solves": {
+          "$at": {
+            ".validate": "$at.matches(/^[0-9]{13}$/) && newData.isString() && newData.val().length < 8000 && newData.val().matches(/^[0-9]{1,8}[UDLRFB]['2]?( [0-9]{1,8}[UDLRFB]['2]?)*$/)"
+          }
+        },
         "$other": {
           ".validate": false
         }

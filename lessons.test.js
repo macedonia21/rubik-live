@@ -6,8 +6,8 @@ import vm from 'node:vm';
 
 const read = name => readFileSync(new URL('./' + name, import.meta.url), 'utf8');
 const between = (text, from, to) => { const a = text.indexOf(from), b = text.indexOf(to); assert.ok(a >= 0 && b > a, from); return text.slice(a, b); };
-const code = between(read('cube-player.js'), '/* ---------- Cube model (stickers)', '/* ---------- Player ---------- */')
-  + between(read('index.html'), '/* ---------- Lessons ---------- */', '/* ---------- Legend');
+const code = between(read('cube-formulas.js'), '/* ---------- Cube model (stickers)', '/* The normal view')
+  + between(read('lessons.js'), '/* ---------- Lessons ---------- */', '/* ---------- Case pictures');
 const { STEPS, BEGINNER, TWO, CFOP, PLL, OLL, F2L, splitTriggers, topMap, solved, apply, inv, moves, randomScramble } = new Function('localStorage',
   code + ';return {STEPS,BEGINNER,TWO,CFOP,PLL,OLL,F2L,splitTriggers,topMap,solved,apply,inv,moves,randomScramble}')({ getItem: () => null });
 

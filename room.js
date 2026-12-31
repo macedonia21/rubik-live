@@ -4,7 +4,7 @@
 // uid: the Google account. tab: the page that has the seat; one account has one seat, and its newest page takes it over.
 // turns: the solve so far, each "milliseconds turn" in the app's hold, such as "1204 R'". wins: games won in this room.
 import { SOLVED, equal, move } from './cube-model.js';
-import { flip } from './race.js?v=5';
+import { flip } from './race.js?v=6';
 
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I, L, O, 0, 1
 export const GAVE_UP = -1;
@@ -142,8 +142,10 @@ export class Room {
   }
   #mine(data) { return this.#f.update(this.#ref('/' + this.#seat), { n: this.game.n, ...data }); }
   ready(yes) { this.#sent = 0; return this.#mine({ ready: yes, time: null, turns: null }); }
-  /** turns: the whole solve so far, [milliseconds, turn] each. Sends the ones the other player doesn't have yet */
-  turns(turns) {
+  /** turns: the whole solve so far, [milliseconds, turn] each. Sends the ones the other player doesn't have yet.
+      same: how many are unchanged since the last call */
+  turns(turns, same = this.#sent) {
+    this.#sent = Math.min(this.#sent, same);
     const more = {}; for (; this.#sent < Math.min(turns.length, 1000); this.#sent++) more['turns/' + this.#sent] = `${Math.floor(turns[this.#sent][0])} ${turns[this.#sent][1]}`;
     if (Object.keys(more).length) this.#mine(more).catch(() => {});
   }

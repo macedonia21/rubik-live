@@ -31,10 +31,12 @@ test('a press that is broken off does not start the timer', () => {
   w.press(3); w.release(4); w.letGo(); assert.equal(w.stage, 'running');
 });
 test('personal best and average of five', () => {
-  const of = (...ms) => summary(ms.map(ms => ({ ms })));
+  const of = (...ms) => summary(ms.map(ms => ({ ms, by: 'cube' })));
   assert.deepEqual(of(), { best: null, five: null });
   assert.deepEqual(of(30, 20, 40, 25), { best: 20, five: null });
   assert.deepEqual(of(5, 30, 20, 40, 25, 90), { best: 5, five: (25 + 30 + 40) / 3 });
+  // a record needs a connected cube, alone or online
+  assert.equal(summary([{ ms: 5, by: 'key' }, { ms: 30, by: 'room' }, { ms: 20, by: 'cube' }, { ms: 7 }]).best, 20); assert.equal(summary([{ ms: 5, by: 'key' }]).best, null);
 });
 
 const T = 1767000000000, browser = () => { const kept = {}; globalThis.localStorage = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: k => { delete kept[k]; } }; return kept; };

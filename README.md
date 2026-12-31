@@ -13,8 +13,9 @@ The page is in Vietnamese. For how to use it, see the [Vietnamese user guide](Hu
 - **CFOP:** Cross, F2L (41 cases), OLL (57) and PLL (21). A small set of basic formulas in each of F2L, OLL and PLL is enough to solve every case in that step.
 - **Practice from a solved cube:** setup moves for each F2L, OLL and PLL case.
 - **Your own cube:** paint the 3D cube to match yours, check that it is valid, and turn it on screen. The page does not work out a solution for it.
-- **Timer and online races:** [`race.html`](https://macedonia21.github.io/rubik-live/race.html) shows a scramble, gives 15 seconds to look and times the solve, with the spacebar or a smart cube. Two players with smart cubes can race in an online room. It needs a Google login, and saves your times to your account. Like WCA competition scrambles, each one leads to a random cube state and is done with white on top and green in front. It is not the official WCA program, so don't use it for competitions.
-- **Smart cube:** the 3D cube follows a connected Xiaomi/Giiker or GAN i Carry 4 cube in the "Khối của bạn" tab. Other GAN models are untested.
+- **Timer and online races:** [`race.html`](https://macedonia21.github.io/rubik-live/race.html) shows a scramble, gives 15 seconds to look and times the solve, with the spacebar or a smart cube. Two players with smart cubes can race in an online room. It needs a Google login, and saves your times to your account; open them any time from the menu under your name ("Thành tích"). Only solves with a connected smart cube can be a record ("Kỷ lục"), because the page follows every turn; times taken with the spacebar are saved, but there is no evidence for them. Like WCA competition scrambles, each one leads to a random cube state and is done with white on top and green in front. It is not the official WCA program, so don't use it for competitions.
+- **Solve review:** after a solve with a smart cube, "Xem lại" splits it into Cross, four F2L pairs, OLL and PLL, with the time, the pause before the first turn and the number of turns of each part. The 3D cube plays any part again, and each F2L, OLL and PLL case opens its lesson beside it. The turns are saved to your account, so older solves can be reviewed too.
+- **Smart cube:** the 3D cube follows a connected Xiaomi/Giiker or GAN i Carry 4 cube in the "Khối của bạn" tab, and stays connected when you go between the lessons and the timer. Turns that a GAN cube loses over Bluetooth are worked out from its next position (up to 5 at a time). Other GAN models are untested.
 
 ## Run it locally
 
@@ -26,7 +27,7 @@ python -m http.server 8125 --bind 127.0.0.1
 
 Then open <http://localhost:8125>. Opening `index.html` directly from disk shows the lessons, but the smart cube connection does not load.
 
-Connecting a cube uses Web Bluetooth, so it needs Chrome or Edge, and an `https` or `localhost` address. A GAN cube also needs its MAC address, which the page asks for once.
+Connecting a cube uses Web Bluetooth, so it needs Chrome or Edge, and an `https` or `localhost` address. A GAN cube also needs its MAC address, which the page asks for once; the "?" beside the field shows how to find it.
 
 ## Tests
 
@@ -36,7 +37,7 @@ With Node.js 22.7 or later:
 node --test
 ```
 
-This checks the cube model, the reading of smart cube messages, and that every formula does what its lesson says.
+This checks the cube model, the reading of smart cube messages, the rules of timed solves and online rooms, the solve review, and that every formula does what its lesson says.
 
 To test the connection in a browser without a real cube, open the local page and run this in the console. It uses a simulated Xiaomi/Giiker cube and prints a PASS or FAIL line for each check:
 
@@ -48,11 +49,17 @@ To test the connection in a browser without a real cube, open the local page and
 
 | File | Purpose |
 |---|---|
-| `index.html` | The main page and its lessons |
+| `index.html` | The main page, which shows the lessons |
 | `scramble.html` | Sends old links to the race page |
+| `lessons.js` | All lessons, and the pictures of their cases. The solve review shows them too |
+| `cube-formulas.js` | The cube as stickers, its turns and the triggers in formulas, for the lessons |
 | `cube-player.js`, `cube-player.css` | The 3D cube, move label and play buttons, used by the lessons |
-| `race.html`, `race-page.js` | Timed solve with 15 seconds to look first (can be turned off when alone): any 3x3 with the spacebar, or a smart cube that starts and stops the clock (one player so far) |
-| `account.js` | Signing in with Google, and saving names and times to the account. The race page asks everyone to sign in; the lessons don't load it |
+| `race.html`, `race-page.js` | Timed solve with 15 seconds to look first (can be turned off when alone): any 3x3 with the spacebar, or a smart cube that starts and stops the clock |
+| `account.js` | Signing in with Google, and saving names, times and the turns of smart-cube solves to the account. The race page asks everyone to sign in; the lessons don't load it |
+| `review.js` | Splits a smart-cube solve into Cross, F2L, OLL and PLL, and names the cases |
+| `cases.js` | How each CFOP case looks, made from the lessons; a test compares the two |
+| `review-view.js` | The window that shows the review, plays the solve again and shows the lesson of a case |
+| `review-cases.mjs` | Reads the CFOP cases from the lessons, for the tests |
 | `room.js` | The online room for two smart-cube players: link, shared scramble and start, results |
 | `firebase-config.js` | The Firebase project the rooms use (public values) |
 | `database.rules.json` | Who may read and write rooms and accounts. Changes must be pasted into the Realtime Database's Rules tab |

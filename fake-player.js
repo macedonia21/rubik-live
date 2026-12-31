@@ -2,7 +2,7 @@
 //   (await import('./fake-player.js')).play()        solves in about 20 seconds; play(8) in about 8
 import { FakeCube } from './fake-cube.js';
 import { toPage } from './cube-model.js';
-import { flip } from './race.js?v=5';
+import { flip } from './race.js?v=6';
 
 const wait = ms => new Promise(r => setTimeout(r, ms)), $ = id => document.getElementById(id), shown = id => !$(id).hidden;
 const own = Object.fromEntries([...'UDLRFB'].map(f => [flip(toPage(f)), f])); // competition hold -> the cube's own faces

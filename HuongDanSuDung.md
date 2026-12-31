@@ -70,7 +70,11 @@ Tab **Ký hiệu** có hình động cho từng ký hiệu. Nếu mới bắt đ
 3. Nếu dùng khối thông minh, bấm **Kết nối khối** ở góc trên bên phải (trên điện thoại là biểu tượng Bluetooth). Khi khối đã xáo trộn đúng, bấm nút vàng hoặc phím cách như trên (trong phòng online, nút này là **Sẵn sàng**). Đồng hồ tự chạy khi bạn xoay nước đầu tiên và tự dừng khi giải xong.
 4. Không muốn 15 giây quan sát, bấm **Quan sát 15 giây: bật** ở đầu trang để tắt. Khi đó, giữ rồi thả phím cách là đồng hồ chạy; với khối thông minh, sau khi thả đồng hồ chờ bạn xoay nước đầu tiên, không giới hạn thời gian. Đấu online luôn có 15 giây.
 
-Kỷ lục và các lần giải được lưu vào tài khoản, nên bạn xem được trên mọi thiết bị. Bấm vào tên của bạn ở đầu trang để đổi tên, đăng xuất hoặc xoá tài khoản.
+**Xem lại ván giải:** giải xong bằng khối thông minh, bấm **Xem lại**. Bảng chia ván giải thành Cross, bốn cặp F2L, OLL và PLL, cho biết mỗi phần mất bao lâu, bạn dừng nghĩ bao lâu trước nước đầu tiên và xoay bao nhiêu nước. Phần chậm nhất có màu vàng. Bấm một phần rồi bấm **Phát** để khối 3D phát lại phần đó, hoặc bấm tên tình huống (ví dụ **T-perm**) để xem hình và công thức ngay bên cạnh. Nếu bạn giải theo cách cơ bản, lớp cuối được tính là một phần.
+
+Kỷ lục và các lần giải được lưu vào tài khoản, nên bạn xem được trên mọi thiết bị. Bấm vào tên của bạn ở đầu trang để xem **Kỷ lục** và **Thành tích**, đổi tên, đăng xuất hoặc xoá tài khoản. Xoá tài khoản là xoá vĩnh viễn mọi thời gian và ván giải đã lưu, nên trang sẽ hỏi lại một lần. Trong **Thành tích**, các ván giải bằng khối thông minh cũng có nút **Xem lại**.
+
+**Kỷ lục chỉ tính các ván giải khi đã kết nối khối thông minh**, một mình hoặc đấu online, vì trang theo dõi được từng nước xoay. Giải bằng khối thường (bấm giờ bằng phím cách) vẫn được lưu và tính vào trung bình, nhưng không có bằng chứng nên không tính kỷ lục. Trong danh sách, các ván đó có ghi “khối thường”.
 
 Trang nhớ phương pháp và tab bạn mở lần trước, trên cùng trình duyệt đó.
 

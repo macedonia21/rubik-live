@@ -38,18 +38,41 @@ h1{margin:0;font-size:18px;font-weight:800;text-align:center;line-height:1.2}
 .outside :is(#look,#who,#smart,#link,#room,#clock,#fix,#turns,#macForm,#rival,.bottom>*){display:none!important}
 #login{background:var(--yel);border-color:var(--yel);color:#17191d}
 #who{max-width:12em}#who::before{content:attr(data-letter);flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#17191d;font-size:14px;line-height:24px}#whoName{overflow:hidden;text-overflow:ellipsis}
-#account button,#old button{white-space:normal}.sure{border-color:var(--bad);color:var(--bad)}#accountForm{justify-content:start}#accountForm input{flex:1;font-family:inherit}.row{display:flex;flex-wrap:wrap;gap:8px}
+#account button,#old button{white-space:normal}.sure{border-color:var(--bad);color:var(--bad)}#account{gap:14px}#account .sub{font-size:13px;text-wrap:wrap}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;font-weight:400}.tile span{font-size:13px;color:var(--mute)}.tile b{font-size:20px;line-height:1.3;font-variant-numeric:tabular-nums}#bestTime{color:var(--yel)}
+.line{display:flex;align-items:center;gap:12px;padding-top:14px;border-top:1px solid var(--line)}.line p{flex:1;font-size:13px;text-wrap:wrap}.line button{flex:none;min-width:138px}#accountForm{flex-wrap:wrap}#accountForm input{width:0}
+#erase{border-color:var(--bad);color:var(--bad);background:#e5383b1f}#eraseYes{background:#c62828;border-color:#c62828;color:#fff}#eraseBox{border-color:var(--bad)}#eraseTitle{color:var(--bad)}#eraseBox ul{margin:8px 0;padding-left:20px}#eraseBox .row{justify-content:end}#accountForm{justify-content:start}#accountForm input{flex:1;font-family:inherit}.row{display:flex;flex-wrap:wrap;gap:8px}
 /* the timer for any cube: the button is held like the spacebar, so a long touch must not select or scroll */
 .hold{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .timing{cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 dialog{width:min(440px,calc(100vw - 24px));max-height:min(640px,calc(100dvh - 24px));padding:16px;border:1px solid var(--line);border-radius:14px;background:#22262d;color:var(--ink)}
 dialog[open]{display:flex;flex-direction:column;gap:12px}
 dialog::backdrop{background:#000a}
-dialog h2{margin:0;font-size:18px}dialog p{margin:0}
+dialog h2{margin:0;font-size:18px;padding-right:36px}#old h2{padding:0}form:has(>.x){position:absolute;top:8px;right:8px;z-index:2}.x{width:36px;min-height:36px;padding:0;border:0;background:none;color:var(--mute);font-size:18px}.x:hover{background:var(--key);color:var(--ink)}dialog p{margin:0}
 #list{list-style:none;margin:0;padding:0;overflow-y:auto}
 #list li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:4px 0;font-variant-numeric:tabular-nums}
 #list b{min-width:5em;font-size:18px}#list .top1{color:var(--yel)}#list time{flex:1;font-size:14px;color:var(--mute)}
 #list button{padding:0 12px;background:none;font-size:14px}#list .sure{border-color:var(--bad);color:var(--bad)}
+/* the review of a solve: the cube stays still, the list and the lesson scroll on their own */
+#reviewBox{width:min(1240px,calc(100vw - 24px));max-width:none;max-height:none;overflow:hidden}#reviewBox:has(.body:not([hidden])){height:min(760px,calc(100dvh - 24px))}
+#reviewBox .head{display:flex;align-items:center;gap:4px 16px;padding-right:36px}#reviewBox h2{padding:0}#reviewBox .head p{flex:1;max-width:none;text-wrap:wrap}
+#reviewBox .body{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 380px 340px;gap:16px}
+#reviewBox .player{display:flex;flex-direction:column;align-items:center;gap:8px}#reviewBox .cube{align-self:stretch}#reviewBox .row{flex-wrap:nowrap}
+#reviewBox :is(.parts,.lesson){overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#reviewBox .lesson{padding:0 12px 12px;border:1px solid var(--line);border-radius:12px;background:#1a1d22}#reviewBox .lesson:not(:has(h3)){display:grid;place-items:center;text-align:center}
+#reviewBox .lesson :is(h3,h4){margin:12px 0 8px;font-size:17px;line-height:1.3}#reviewBox .lesson h4{font-size:15px;color:#ff9a5c}#reviewBox .lesson p{margin:0 0 12px;font-size:14px;text-wrap:wrap}
+#reviewBox .pic svg{display:block;width:min(200px,70%);margin:0 auto 12px}#reviewBox .toList{display:none}
+.keys{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;margin-bottom:6px}.k{min-width:34px;padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:var(--key);font-weight:800;font-size:15px;line-height:1.2;text-align:center}
+.tgroup{display:inline-flex;flex-direction:column;gap:3px;padding:3px 4px 4px;border:1px solid var(--c);border-radius:9px;background:color-mix(in srgb,var(--c) 20%,transparent)}.tgroup small{padding:0 2px;font-size:11px;font-weight:700;line-height:1.2}.tgroup div{display:flex;flex-wrap:wrap;gap:3px}
+#reviewBox table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#reviewBox :is(th,td){padding:4px;text-align:right;font-weight:400}#reviewBox th{position:sticky;top:0;z-index:1;background:#22262d;font-size:13px;color:var(--mute);white-space:nowrap}
+#reviewBox :is(th,td):first-child{text-align:left}#reviewBox td{border-top:1px solid var(--line)}#reviewBox tr.on{background:#2f343d}#reviewBox .slow td{color:var(--yel);font-weight:600}
+#reviewBox .part{background:none;border:0;padding:0 6px;color:inherit;font-size:15px}#reviewBox .part:disabled{opacity:1;color:var(--mute)}#reviewBox .case{min-height:36px;padding:4px 10px;white-space:normal;text-align:left;font-size:14px;color:var(--ink);text-decoration:underline}#reviewBox .case[aria-pressed=true]{border-color:var(--yel)}
+/* no room for three columns: the lesson takes the place of the list, with a button back */
+@media (max-width:1060px){#reviewBox .body{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}#reviewBox .lesson{display:none!important}#reviewBox .reading .lesson{display:block!important}#reviewBox .reading .parts{display:none}#reviewBox .toList{display:inline-flex;margin-top:12px;min-height:36px}}
+@media (max-width:620px){#reviewBox{width:calc(100vw - 16px);height:calc(100dvh - 16px)!important;padding:12px;gap:8px}#reviewBox:has(.body[hidden]){height:auto!important}#reviewBox .head{flex-wrap:wrap}#reviewBox .head h2{flex:1}#reviewBox .head p{order:1;flex-basis:100%;font-size:13px}
+  #reviewBox .body{grid-template:minmax(0,45fr) minmax(0,55fr)/minmax(0,1fr);gap:8px}#reviewBox .player{gap:4px}
+  #reviewBox :is(td,.part){font-size:14px}#reviewBox .part{padding:0 2px}#reviewBox .case{padding:4px 6px;font-size:13px}#reviewBox :is(th,td){padding:4px 3px}#reviewBox th{font-size:12px}}
+@media (max-height:480px){#reviewBox{gap:6px;padding:10px}#reviewBox .player{gap:2px}#reviewBox .row button{min-height:38px}}
 #room{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;padding:0 12px 6px;font-size:14px}
 #room button{min-height:36px;padding:0 12px;font-size:14px}#room b{font-size:16px;letter-spacing:.04em}
 #room p{margin:0;padding:4px 12px;border:1px solid var(--line);border-radius:999px;font-weight:600}#room .ok{border-color:var(--ok);color:var(--ok)}#room .done{border-color:var(--yel);color:var(--yel)}#room #roomNet{border:0;color:var(--bad)}
@@ -106,6 +129,7 @@ form input{min-height:44px;width:240px;max-width:100%;padding:0 12px;border:1px 
 </div>
 <div class="bottom">
   <button class="go" id="main" hidden></button>
+  <button id="review" hidden aria-haspopup="dialog">Xem lại</button>
   <button id="stats" hidden aria-haspopup="dialog"></button>
   <button id="drop" hidden>Xoá lần này</button>
   <button id="online" hidden>Đấu online</button>
@@ -119,7 +143,20 @@ form input{min-height:44px;width:240px;max-width:100%;padding:0 12px;border:1px 
   <h2 id="timesTitle">Thành tích của bạn</h2>
   <p class="sub" id="timesSub"></p>
   <ol id="list"></ol>
-  <form method="dialog"><button>Đóng</button></form>
+  <form method="dialog"><button class="x" aria-label="Đóng" title="Đóng">✕</button></form>
+</dialog>
+<dialog id="reviewBox" aria-labelledby="reviewTitle">
+  <div class="head"><h2 id="reviewTitle">Xem lại ván giải</h2><p class="sub" data-id="text" role="status"></p></div>
+  <div class="body" data-id="body" hidden>
+    <div class="player" data-id="player">
+      <div class="cube" data-id="cube" role="img" aria-label="Khối 3D phát lại ván giải"></div>
+      <p class="sub" data-id="step"></p>
+      <div class="row"><button type="button" data-id="back">‹ Lùi</button><button type="button" data-id="play">▶ Phát</button><button type="button" data-id="next">Tới ›</button></div>
+    </div>
+    <div class="parts"><table><thead><tr><th>Phần</th><th>Thời gian</th><th title="Thời gian dừng trước nước đầu tiên của phần này">Nghĩ</th><th title="Số nước xoay">Nước</th></tr></thead><tbody data-id="rows"></tbody></table></div>
+    <div class="lesson" data-id="lesson" aria-label="Bài học" tabindex="-1"></div>
+  </div>
+  <form method="dialog"><button class="x" aria-label="Đóng" title="Đóng">✕</button></form>
 </dialog>
 <dialog id="rooms" aria-labelledby="roomsTitle">
   <h2 id="roomsTitle">Đấu online hai người</h2>
@@ -131,16 +168,26 @@ form input{min-height:44px;width:240px;max-width:100%;padding:0 12px;border:1px 
     <label for="code">Hoặc vào phòng bằng mã hay link</label>
     <input id="code" placeholder="K7M2QX" autocomplete="off" spellcheck="false"><button id="join">Vào phòng</button>
     <p class="say bad" id="roomError" role="alert" hidden></p>
-    <button type="button" id="roomClose">Đóng</button>
   </form>
+  <form method="dialog"><button class="x" id="roomClose" aria-label="Đóng" title="Đóng">✕</button></form>
 </dialog>
 <dialog id="account" aria-labelledby="accountTitle">
   <h2 id="accountTitle">Tài khoản của bạn</h2>
+  <div class="tiles"><p class="tile"><span>Kỷ lục</span><b id="bestTime"></b></p><button class="tile" id="myTimes" aria-haspopup="dialog"><span>Thành tích ›</span><b id="timesCount"></b></button></div>
+  <p class="sub">Kỷ lục chỉ tính ván giải có kết nối khối thông minh. Khối thường không có bằng chứng nên chỉ được lưu, không tính kỷ lục.</p>
   <form id="accountForm"><label for="myName">Tên mà đối thủ nhìn thấy</label><input id="myName" maxlength="20" autocomplete="nickname"><button>Đổi tên</button></form>
-  <p id="saved" role="status"></p>
   <button id="moveOld" hidden></button>
   <p class="say bad" id="accountError" role="alert" hidden></p>
-  <div class="row"><button id="signOut"></button><button id="erase"></button><button id="accountClose">Đóng</button></div>
+  <div class="line" id="accountFoot"><p id="saved" role="status"></p><button id="signOut"></button></div>
+  <div class="line" id="danger"><p class="sub" id="eraseWhy">Xoá vĩnh viễn mọi dữ liệu, không lấy lại được.</p><button id="erase" aria-haspopup="dialog" aria-describedby="eraseWhy" title="Xoá vĩnh viễn tên, mọi thời gian và ván giải đã lưu. Không lấy lại được.">Xoá tài khoản…</button></div>
+  <form method="dialog"><button class="x" id="accountClose" aria-label="Đóng" title="Đóng">✕</button></form>
+</dialog>
+<dialog id="eraseBox" role="alertdialog" aria-labelledby="eraseTitle" aria-describedby="eraseText">
+  <h2 id="eraseTitle">Xoá tài khoản vĩnh viễn?</h2>
+  <div id="eraseText"><p>Trang sẽ xoá ngay và <b>không thể lấy lại</b>:</p><ul><li id="eraseTimes"></li><li>Các nước xoay để xem lại ván giải</li><li id="eraseName"></li></ul><p class="sub">Tài khoản Google của bạn không bị ảnh hưởng.</p></div>
+  <p class="say bad" id="eraseError" role="alert" hidden></p>
+  <div class="row"><button id="eraseNo" autofocus>Giữ tài khoản</button><button id="eraseYes">Xoá vĩnh viễn</button></div>
+  <form method="dialog"><button class="x" aria-label="Đóng" title="Đóng">✕</button></form>
 </dialog>
 <dialog id="old" aria-labelledby="oldTitle">
   <h2 id="oldTitle">Thời gian đã lưu trước đây</h2>
@@ -148,6 +195,6 @@ form input{min-height:44px;width:240px;max-width:100%;padding:0 12px;border:1px 
   <form method="dialog"><button class="go" value="move">Chuyển vào tài khoản</button><button value="leave">Để lại đây</button></form>
 </dialog>
 <script src="three.min.js"></script>
-<script type="module" src="race-page.js?v=18"></script>
+<script type="module" src="race-page.js?v=25"></script>
 </body>
 </html>

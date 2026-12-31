@@ -1,15 +1,17 @@
 // The race page, for signed-in visitors (account.js). Alone, any cube: scramble it as shown and time it with the spacebar.
 // A smart cube: the page also checks the scramble, gives time to look, and starts and stops the clock itself.
 // In an online room (room.js) two players with smart cubes get the same scramble and the same countdown.
-import { Account, cleanName, inApp } from './account.js?v=2';
-import { CubeConnection } from './cube-connection.js?v=2';
+import { Account, cleanName, inApp } from './account.js?v=4';
+import { CubeConnection } from './cube-connection.js?v=3';
 import { SOLVED, move } from './cube-model.js';
-import { CubeView } from './cube-view.js?v=2';
+import { CubeView } from './cube-view.js?v=3';
 import { keepCube } from './keep-cube.js';
-import { macHelp } from './mac-help.js';
-import { INSPECTION, Race, addTurn, clockText, flip } from './race.js?v=5';
-import { GAVE_UP, Room, outcome, readCode, scrambled } from './room.js?v=6';
-import { Stopwatch, dropOldTimes, oldTimes, summary } from './times.js?v=3';
+import { macHelp } from './mac-help.js?v=3';
+import { packTurns, review, unpackTurns } from './review.js?v=3';
+import { ReviewView } from './review-view.js?v=3';
+import { INSPECTION, Race, addTurn, clockText, flip } from './race.js?v=6';
+import { GAVE_UP, Room, outcome, readCode, scrambled } from './room.js?v=7';
+import { Stopwatch, dropOldTimes, oldTimes, proven, summary } from './times.js?v=5';
 
 const $ = id => document.getElementById(id), now = () => performance.now();
 let race = null, scramble = '', said = ['off', ''], askingMac = false, view = null;
@@ -38,18 +40,18 @@ const conn = new CubeConnection({
     if (race && (!race.guide.fix || race.stage === 'scrambling' && !race.guide.done)) restart(); else follow(); // not part-way through the scramble: it starts from a solved cube
     view?.show(conn.layout); render();
   },
-  turn(moves, jumped) {
+  turn(moves, jumped, all) {
     if (!moves.length && !jumped) return;
-    moved(moves); view?.show(conn.layout, moves);
+    moved(moves, all); view?.show(conn.layout, moves);
     follow(); render();
   },
 });
 
 // The cube is somewhere new, after these turns, or with none after turns were missed
-function moved(moves) {
+function moved(moves, all) {
   const before = race?.stage;
-  race?.cube(conn.layout, moves, now());
-  if (room && ['solving', 'finished'].includes(race?.stage) && before !== 'finished') room.turns(race.turns);
+  race?.cube(conn.layout, moves, now(), all);
+  if (room && ['solving', 'finished'].includes(race?.stage) && before !== 'finished') room.turns(race.turns, race.same);
   if (race?.stage === 'finished' && before !== 'finished') { stopped = now(); keep(race.time); room?.finish(race.time); }
 }
 
@@ -157,29 +159,47 @@ function keep(ms) {
   if (!account.times) return; // signed out in another tab during the solve
   const best = summary(loadTimes()).best;
   latest = { ms: Math.max(1, Math.floor(ms)), at: Date.now(), scramble, by: room ? 'room' : timing() ? 'key' : 'cube' };
-  account.times.add(latest); latest.record = best != null && latest.ms < best; account.send();
+  account.times.add(latest); latest.record = proven(latest) && best != null && latest.ms < best;
+  if (latest.by !== 'key' && race.turns.length) { latest.code = ` (Mã: ${conn.device?.name?.slice(0, 5) ?? '?'}-${race.unknown}-${race.turns.length})`; latest.turns = race.turns.map(([ms, m]) => [Math.round(ms), m]); const text = review(scramble, race.turns) && packTurns(race.turns); if (text) account.times.keepTurns(latest.at, text); }
+  account.send();
 }
-function forget(at) { account.times.remove(at); if (latest?.at === at) latest = null; account.send(); render(); }
+function forget(at) { account.times.remove(at); account.times.dropTurns(at); if (latest?.at === at) latest = null; account.send(); render(); }
 function resultText() {
   if (!latest) return 'Đã xoá lần này.';
-  const { best, five } = summary(loadTimes());
-  return `Kỷ lục: ${clockText(best)}` + (five ? ` · Trung bình 5 lần gần nhất: ${clockText(five)}` : '');
+  const { five } = summary(loadTimes());
+  return [five && `Trung bình 5 lần gần nhất: ${clockText(five)}`, latest && !proven(latest) && 'Không tính kỷ lục vì chưa kết nối khối thông minh'].filter(Boolean).join(' · ') || null;
+}
+// The review of a solve: the one just finished, or an older one whose turns the account has
+const REVIEWS = Date.UTC(2026, 11, 30, 16); // no turns were saved before this
+const reviewer = new ReviewView($('reviewBox'));
+function showReview(scramble, turns, ms, code = '') {
+  const r = review(scramble, turns);
+  if (r) reviewer.show(r, ms); else reviewer.wait('Khối đã gửi thiếu quá nhiều nước xoay của ván này, nên trang không chia được thành từng phần. Hãy để khối gần máy tính hơn khi giải.' + code);
+}
+let asked = 0; // only the newest request counts
+async function reviewOld(t) {
+  const mine = ++asked; reviewer.wait('Đang tải các nước xoay…'); let text = null, failed = false;
+  try { text = await Promise.race([account.turns(t.at), new Promise((_, no) => setTimeout(no, 10000, new Error('slow')))]); } catch (e) { console.warn(e); failed = true; }
+  if (mine !== asked || !$('reviewBox').open) return;
+  if (text) showReview(t.scramble, unpackTurns(text), t.ms); else reviewer.wait(failed ? 'Không tải được các nước xoay. Hãy kiểm tra mạng rồi thử lại.' : 'Các nước xoay của ván này không được lưu, nên không xem lại được.');
 }
 let shownTimes = '';
 const timesKey = () => loadTimes().map(t => t.at).join();
 function showTimes() {
   const times = loadTimes(), { best, five } = summary(times); shownTimes = timesKey();
-  $('timesSub').textContent = times.length ? `${times.length} lần giải · Kỷ lục ${clockText(best)}` + (five ? ` · Trung bình 5 lần gần nhất ${clockText(five)}` : '') : 'Chưa có lần giải nào.';
+  $('timesSub').textContent = times.length ? `${times.length} lần giải · ${best == null ? 'Chưa có kỷ lục' : 'Kỷ lục ' + clockText(best)}` + (five ? ` · Trung bình 5 lần gần nhất ${clockText(five)}` : '') : 'Chưa có lần giải nào.';
   $('list').replaceChildren(...times.reverse().map(t => {
     const li = document.createElement('li'), ms = document.createElement('b'), at = document.createElement('time'), x = document.createElement('button');
-    ms.textContent = clockText(t.ms); if (t.ms === best) { ms.className = 'top1'; ms.title = 'Kỷ lục'; }
-    at.textContent = new Date(t.at).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }); if (t.scramble) li.title = t.scramble;
+    ms.textContent = clockText(t.ms); if (proven(t) && t.ms === best) { ms.className = 'top1'; ms.title = 'Kỷ lục'; }
+    at.textContent = new Date(t.at).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) + (proven(t) ? '' : ' · khối thường'); if (t.scramble) li.title = t.scramble;
     x.textContent = 'Xoá'; x.setAttribute('aria-label', 'Xoá ' + ms.textContent);
     x.onclick = () => { // asks once more, on the button itself
       if (!x.className) { x.className = 'sure'; x.textContent = 'Xoá thật?'; return; }
       forget(t.at); showTimes();
     };
-    li.append(ms, at, x); return li;
+    li.append(ms, at);
+    if (t.scramble && ['cube', 'room'].includes(t.by) && t.at >= REVIEWS) li.append(Object.assign(document.createElement('button'), { textContent: 'Xem lại', onclick: () => reviewOld(t) }));
+    li.append(x); return li;
   }));
 }
 
@@ -221,13 +241,15 @@ $('login').onclick = async () => {
   try { await account.signIn(); } catch (e) { if (e.code === 'auth/cancelled-popup-request') return; console.warn(e); signProblem = PROBLEM[e.code] ?? 'Không đăng nhập được. Hãy thử lại.'; render(); }
 };
 function showAccount() {
+  const times = loadTimes(), { best } = summary(times); $('bestTime').textContent = best == null ? 'Chưa có' : clockText(best); $('timesCount').textContent = times.length ? `${times.length} lần giải` : 'Chưa có';
   const { added, removed } = account.times.unsent(), n = added.length + removed.length, old = oldTimes().length;
   put('saved', !n ? 'Mọi thời gian đã được lưu vào tài khoản.' : `${n} thay đổi chưa được lưu vào tài khoản. ` + (account.refused ? 'Máy chủ đã từ chối. Hãy thử tải lại trang.' : 'Trang sẽ tự gửi khi có mạng.')); $('saved').className = n ? 'say bad' : 'sub';
   put('moveOld', old ? `Chuyển ${old} lần giải cũ vào tài khoản` : null);
 }
-function calm() { for (const [id, text] of [['signOut', 'Đăng xuất'], ['erase', 'Xoá tài khoản']]) { $(id).textContent = text; $(id).className = ''; $(id).disabled = false; } put('accountError', null); }
-$('who').onclick = () => { $('myName').value = account.name; calm(); showAccount(); $('account').showModal(); };
+function calm() { $('signOut').textContent = 'Đăng xuất'; $('signOut').className = ''; put('accountError', null); }
+$('who').onclick = () => { $('myName').value = account.name; calm(); showAccount(); for (const id of ['accountForm', 'accountFoot', 'danger']) $(id).hidden = !!room; $('account').showModal(); };
 $('accountForm').onsubmit = e => { e.preventDefault(); const name = cleanName($('myName').value); if (!name) { put('accountError', 'Hãy nhập tên của bạn.'); return; } account.rename(name); $('account').close(); };
+$('myTimes').onclick = () => { $('account').close(); $('stats').onclick(); };
 $('accountClose').onclick = () => $('account').close();
 $('moveOld').onclick = () => { moveOld(); showAccount(); };
 $('signOut').onclick = async () => {
@@ -235,10 +257,16 @@ $('signOut').onclick = async () => {
   if (n && !$('signOut').className) { $('signOut').className = 'sure'; $('signOut').textContent = 'Vẫn đăng xuất?'; put('accountError', `${n} thay đổi chưa được lưu vào tài khoản và sẽ mất nếu bạn đăng xuất bây giờ.`); return; }
   try { await account.signOut(); } catch (e) { console.warn(e); put('accountError', 'Không đăng xuất được khi chưa có mạng.'); }
 };
-$('erase').onclick = async () => {
-  if (!$('erase').className) { $('erase').className = 'sure'; $('erase').textContent = 'Xoá thật?'; put('accountError', 'Mọi thời gian và tên của bạn ở trang này sẽ bị xoá, không lấy lại được. Tài khoản Google của bạn không bị ảnh hưởng.'); return; }
-  $('erase').disabled = true;
-  try { await account.remove(); } catch (e) { console.warn(e); if (account.uid) { calm(); put('accountError', 'Chưa xoá được tài khoản. Hãy kiểm tra mạng rồi thử lại.'); } }
+// Deleting can't be undone, so it has a window of its own, where the safe button comes first
+$('erase').onclick = () => {
+  const times = loadTimes(), n = times.length, { best } = summary(times);
+  $('eraseTimes').textContent = n ? `${n} lần giải` + (best == null ? '' : `, kể cả kỷ lục ${clockText(best)}`) : 'Mọi thời gian đã lưu'; $('eraseName').textContent = `Tên “${account.name}”`;
+  put('eraseError', null); $('eraseYes').disabled = false; $('eraseYes').textContent = 'Xoá vĩnh viễn'; $('account').close(); $('eraseBox').showModal();
+};
+$('eraseNo').onclick = () => $('eraseBox').close();
+$('eraseYes').onclick = async () => {
+  $('eraseYes').disabled = true; $('eraseYes').textContent = 'Đang xoá…'; put('eraseError', null);
+  try { await account.remove(); } catch (e) { console.warn(e); if (account.uid) { $('eraseYes').disabled = false; $('eraseYes').textContent = 'Xoá vĩnh viễn'; put('eraseError', 'Chưa xoá được tài khoản. Hãy kiểm tra mạng rồi thử lại.'); } }
 };
 
 /* ---------- What the page shows ---------- */
@@ -258,7 +286,7 @@ function render() {
   const on = conn.connected && conn.readable, stage = race?.stage, byHand = timing(), running = byHand ? watch.stage === 'running' : ['inspecting', 'solving'].includes(stage), looking = byHand && watch.looked && ['looking', 'holding'].includes(watch.stage), over = byHand ? watch.stage === 'stopped' : stage === 'finished';
   const show = { clock: false, fix: null, turns: false, sub: null, main: null, sync: false, skip: false, smart: false, plain: false };
   $('link').hidden = !conn.connected; $('link').disabled = running;
-  $('who').disabled = running || looking || !!room || entering; $('whoName').textContent = account.name; $('who').dataset.letter = [...account.name][0]?.toUpperCase() ?? '';
+  $('who').disabled = running || looking || stage === 'countdown' || entering; $('whoName').textContent = account.name; $('who').dataset.letter = [...account.name][0]?.toUpperCase() ?? '';
   const waiting = room && !room.theirs?.online && !over && !running, result = room && over ? outcome(room.mine.time, room.theirs?.time) : null;
   if (byHand) {
     if (!race) say(said[0] === 'bad' ? said[1] : 'Đang tạo công thức xáo trộn…', said[0] === 'bad' ? 'bad' : '');
@@ -304,7 +332,7 @@ function render() {
     if (result || !room.theirs?.online) show.main = 'Đấu lại';
   }
   else if (race.time == null) { say('Bạn đã bỏ cuộc.'); show.main = 'Ván mới'; }
-  else { say(latest?.record ? 'Kỷ lục mới!' : 'Xong!', 'ok'); show.clock = true; show.sub = `${race.turns.map(t => t[1]).reduce(addTurn, []).length} nước xoay · ${resultText()}`; show.main = 'Ván mới'; }
+  else { say(latest?.record ? 'Kỷ lục mới!' : 'Xong!', 'ok'); show.clock = true; show.sub = `${race.turns.map(t => t[1]).reduce(addTurn, []).length} nước xoay` + (resultText() ? ' · ' + resultText() : ''); show.main = 'Ván mới'; }
 
   renderRoom(); $('online').hidden = !!room || running || looking || over || entering || watch.stage === 'holding' || askingMac || conn.busy;
   for (const id of ['create', 'join']) $(id).disabled = entering;
@@ -312,8 +340,9 @@ function render() {
   put('fix', show.fix); put('sub', show.sub); put('main', show.main);
   $('all').hidden = conn.connected || conn.busy || over || running || looking || byHand && !said[1];
   $('smart').hidden = !show.smart; $('plain').hidden = !show.plain; $('drop').hidden = !over || !latest || !!room;
-  const best = !running && !looking && watch.stage !== 'holding' && !askingMac && stage !== 'countdown' && (!room || over) ? summary(loadTimes()).best : null;
-  put('stats', best == null ? null : over ? 'Thành tích' : 'Kỷ lục ' + clockText(best));
+  if (running || stage === 'countdown') for (const id of ['account', 'times', 'reviewBox', 'eraseBox']) if ($(id).open) $(id).close(); // the other player may start the game
+  $('review').hidden = !over || !latest?.turns;
+  put('stats', over && loadTimes().length ? 'Thành tích' : null);
   if (view) $('views').hidden = byHand && running; // a tap anywhere stops the clock then
   document.body.classList.toggle('timing', byHand && running); $('main').classList.toggle('hold', [HOLD, LOOK].includes(show.main));
   $('look').hidden = !!room || running || looking || watch.stage === 'holding'; $('look').textContent = `Quan sát 15 giây: ${look ? 'bật' : 'tắt'}`; $('look').setAttribute('aria-pressed', look);
@@ -384,6 +413,7 @@ addEventListener('pointerup', e => { if (e.isPrimary) release(e.timeStamp); });
 addEventListener('pointercancel', letGo);
 $('main').oncontextmenu = e => { if (timing() || armed) e.preventDefault(); };
 
+$('review').onclick = () => { asked++; showReview(latest.scramble, latest.turns, latest.ms, latest.code); };
 $('stats').onclick = () => { showTimes(); $('times').showModal(); };
 $('drop').onclick = () => forget(latest.at);
 $('smart').onclick = () => conn.connect();

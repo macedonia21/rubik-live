@@ -1,6 +1,6 @@
 // The Google account a visitor signs in with, and the times saved to it. Only the race page loads this, and Firebase with it.
-// users/ID = { name, times: { AT: { ms, scramble, by } } }. database.rules.json lets only the owner read and write it.
-import { Times, readTimes } from './times.js?v=3';
+// users/ID = { name, times: { AT: { ms, scramble, by } }, solves: { AT: turns } }. database.rules.json lets only the owner read and write it.
+import { Times, readTimes } from './times.js?v=5';
 import { config, emulator } from './firebase-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-', KEEP = 'rubik3-account', NEWEST = 1000;
@@ -81,17 +81,33 @@ export class Account {
   /** Sends what the account doesn't have yet. Without a network Firebase waits; after a reload this starts again */
   async send() {
     if (!this.#f || this.#opened !== this.uid || !this.uid) return;
+    this.#sendTurns();
     const times = this.times, flying = this.#flying, { added, removed } = times.unsent(), data = {};
     const add = added.filter(t => !flying.has(t.at)), drop = removed.filter(at => !flying.has(at));
     for (const { at, ms, scramble, by } of add) data[at] = { ms, ...(scramble && { scramble }), ...(by && { by }) };
     for (const at of drop) data[at] = null;
     const ids = Object.keys(data).map(Number); if (!ids.length) return;
     ids.forEach(at => flying.add(at));
-    let ok = true;
-    try { await this.#f.update(this.#ref('/times'), data); times.sent(add.map(t => t.at), drop); } catch (e) { console.warn(e); ok = false; }
+    const { uid } = this; let ok = true;
+    try { await this.#f.update(this.#ref('/times'), data); times.sent(add.map(t => t.at), drop); for (const at of drop) this.#f.remove(this.#f.ref(this.#f.database, `users/${uid}/solves/${at}`)).catch(() => {}); } catch (e) { console.warn(e); ok = false; }
     if (times !== this.times) return;
     ids.forEach(at => flying.delete(at)); this.refused = !ok; this.#on();
     if (ok) this.send(); // for example a time removed while it was on its way
+  }
+
+  #sending = new Set();
+  // Apart from the times: when these are refused, the times are still saved
+  #sendTurns() {
+    const { times } = this;
+    for (const [at, text] of Object.entries(times.waiting())) {
+      if (this.#sending.has(at)) continue; this.#sending.add(at);
+      this.#f.set(this.#ref('/solves/' + at), text).then(() => times.dropTurns(at), e => console.warn(e)).finally(() => this.#sending.delete(at));
+    }
+  }
+  /** The turns of the solve with this id, as review.js packed them; null when they were never saved */
+  async turns(at) {
+    const here = this.times.waiting()[at]; if (here) return here;
+    if (!this.#f) await this.#known; return (await this.#f.get(this.#ref('/solves/' + at))).val();
   }
 
   /** Opens Google's window. Call it straight from a click, or the browser blocks the window. Throws Firebase's error */

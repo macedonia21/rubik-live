@@ -65,6 +65,10 @@ export class Race {
   early = false;
   /** the solve itself: [milliseconds since the start, turn] */
   turns = [];
+  /** how many of these are the same as before the newest cube() */
+  same = 0;
+  /** how often turns were lost that could not be worked out */
+  unknown = 0;
   /** when the current stage started */
   since = 0;
   /** milliseconds to look */
@@ -76,8 +80,22 @@ export class Race {
     this.cube(layout, [], 0);
   }
   #go(stage, now) { this.stage = stage; this.since = now; }
-  /** The cube now has this layout, after these turns (none when the turns were missed) */
-  cube(layout, moves, now) {
+  /** Puts turns that were lost on the way from the cube back in their place. all: the newest turns, [turn, did it arrive] each */
+  #addLost(all, now) {
+    let known = all.filter(t => t[1]).length;
+    for (; known > this.turns.length; known--) all = all.slice(all.findIndex(t => t[1]) + 1); // from before the solve
+    const old = this.turns.slice(this.turns.length - known), end = now - this.since;
+    this.same = this.turns.length - known; this.turns = this.turns.slice(0, this.same);
+    all.forEach(([m, came], i) => {
+      if (came) { this.turns.push([old.shift()[0], m]); return; }
+      // Its time is unknown: spread evenly up to the next turn that did arrive
+      const before = this.turns.at(-1)?.[0] ?? 0, more = all.slice(i).findIndex(t => t[1]);
+      this.turns.push([more < 0 ? end : before + (old[0][0] - before) / (more + 1), m]);
+    });
+    return all.at(-1)?.[1];
+  }
+  /** The cube now has this layout, after these turns (none when turns were missed; all: what they were, if known, see GanTracker) */
+  cube(layout, moves, now, all) {
     const same = this.#layout && equal(layout, this.#layout);
     if (same && !moves.length) return;
     this.#layout = layout;
@@ -92,8 +110,10 @@ export class Race {
       return;
     }
     if (this.stage === 'inspecting') this.#go('solving', now);
-    for (const m of moves) this.turns.push([now - this.since, m]);
-    if (equal(layout, SOLVED)) { this.time = now - this.since; this.#go('finished', now); }
+    this.same = this.turns.length; for (const m of moves) this.turns.push([now - this.since, m]);
+    if (!moves.length && !all) this.unknown++;
+    const came = all && this.#addLost(all, now); // the last turn did arrive: that was the end, not this later news
+    if (equal(layout, SOLVED)) { this.time = came && this.turns.length ? this.turns.at(-1)[0] : now - this.since; this.#go('finished', now); }
   }
   /** Alone: the time to look begins at once. Without a limit the clock just waits for the first turn */
   ready(now, limit = true) { if (this.stage === 'ready') { this.early = false; this.limit = limit ? INSPECTION : Infinity; this.#go('inspecting', now); } }

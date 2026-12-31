@@ -46,6 +46,12 @@ export class CubeView {
     else this.#queue.push(...steps);
     this.#draw();
   }
+  /** Holds the cube with this face at the bottom */
+  hold(face) {
+    const T = window.THREE, down = PLACES.find(s => s.face === face).n;
+    if (face === 'U') this.held.rotation.set(0, 0, Math.PI); else this.held.quaternion.setFromUnitVectors(new T.Vector3(...down), new T.Vector3(0, -1, 0));
+    this.#draw();
+  }
   /** Turns the view, not the cube: home is white up, green front; back shows the other side */
   home() { this.#look(HOME.y); }
   back() { this.#look(HOME.y + Math.PI); }

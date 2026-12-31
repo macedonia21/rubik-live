@@ -117,30 +117,52 @@ export function readMessage(b) {
   return { move: GAN_TO_PAGE[FACE[b[8] & 63]] + (b[8] >> 6 ? "'" : ''), serial: b[6] };
 }
 
+const QUARTERS = [...'UDLRFB'].flatMap(f => [f, f + "'"]), MOST_LOST = 5; // more would take too long to work out
+/** Which turns were lost? steps: the turns that did arrive, each { gap: turns lost just before it, move }; `end` more were lost after them.
+    -> every turn from one layout to the other as [turn, did it arrive], or null */
+export function findLost(from, steps, end, to) {
+  const list = steps.flatMap(s => [...Array(s.gap).fill(null), s.move]).concat(Array(end).fill(null)), found = [];
+  const last = list.lastIndexOf(null); if (last < 0) return null;
+  const goal = list.slice(last + 1).reduceRight((l, m) => move(l, m[1] ? m[0] : m + "'"), to); // how the cube was just after the last lost turn
+  const search = (l, i) => {
+    if (list[i]) { found[i] = [list[i], true]; return search(move(l, list[i]), i + 1); }
+    for (const m of QUARTERS) {
+      const next = move(l, m); found[i] = [m, false];
+      if (i === last ? equal(next, goal) : search(next, i + 1)) return true;
+    }
+    return false;
+  };
+  return search(from, 0) ? [...found.slice(0, last + 1), ...list.slice(last + 1).map(m => [m, true])] : null;
+}
+
 /** Follows the cube. Same interface as Tracker in cube-model.js.
     The i Carry 4 announces each turn once and its whole layout every second. Its layout messages always carry the number 0,
-    so they can't be matched to turns by number: here a layout that disagrees is believed when a turn number was skipped,
-    or when the cube repeats it with no turn in between. */
+    so they can't be matched to turns by number, and can be one turn ahead. A layout that disagrees is believed when it fits the
+    turn numbers that were skipped, or when the cube repeats it with no turn in between.
+    After lost turns update() also gives `all`: every turn since the last layout that agreed, as findLost() does. */
 export class GanTracker {
   usesMovesOnly = false;
-  constructor(base = SOLVED) { this.base = base; this.own = SOLVED; this.serial = null; this.lost = false; this.doubt = null; }
+  constructor(base = SOLVED) { this.base = base; this.start({ layout: SOLVED }); }
   get layout() { return compose(this.base, this.own); }
-  start(message) { this.own = message.layout; this.serial = null; this.lost = false; this.doubt = null; return true; }
+  start(message) { this.serial = null; this.#agree(message.layout); return true; }
+  #agree(layout) { this.own = this.sure = layout; this.steps = []; this.doubt = null; }
   update(message) {
     const nothing = { moves: [], jumped: false };
     if (message.move) {
       if (message.serial === this.serial) return nothing;
-      if (this.serial !== null && message.serial !== (this.serial + 1 & 255)) this.lost = true;
+      this.steps.push({ gap: this.serial === null ? 0 : message.serial - this.serial - 1 & 255, move: message.move });
       this.serial = message.serial; this.doubt = null;
       this.own = move(this.own, message.move);
       return { moves: [message.move], jumped: false };
     }
-    const l = message.layout, sure = this.lost || this.doubt && equal(this.doubt, l);
-    this.lost = false;
-    if (equal(l, this.own)) { this.doubt = null; return nothing; }
-    if (!sure) { this.doubt = l; return nothing; }
-    this.own = l; this.doubt = null;
-    return { moves: [], jumped: true };
+    const l = message.layout, lost = this.steps.reduce((a, s) => a + s.gap, 0), repeated = this.doubt && equal(this.doubt, l);
+    if (equal(l, this.own)) { this.#agree(l); return nothing; }
+    let all = null;
+    if (lost && lost <= MOST_LOST) all = findLost(this.sure, this.steps, 0, l);
+    if (!all && !repeated && lost <= MOST_LOST) { this.doubt = l; return nothing; }
+    for (let end = 1; !all && lost + end <= MOST_LOST; end++) all = findLost(this.sure, this.steps, end, l);
+    this.#agree(l);
+    return { moves: [], jumped: true, all };
   }
   setLayout(layout) { this.base = compose(layout, inverse(this.own)); }
 }

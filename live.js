@@ -1,7 +1,7 @@
 // Connects the real cube and keeps the page's 3D cube in step with it.
-import { CubeConnection } from './cube-connection.js?v=2';
+import { CubeConnection } from './cube-connection.js?v=3';
 import { keepCube } from './keep-cube.js';
-import { macHelp } from './mac-help.js';
+import { macHelp } from './mac-help.js?v=3';
 import { PLACES, SOLVED, placeIndex } from './cube-model.js';
 
 const V = window.RubikView, $ = id => document.getElementById(id);
@@ -12,7 +12,7 @@ let painting = false, missed = false;
 const conn = new CubeConnection({
   status, note,
   change() { if (conn.busy) $('ganForm').hidden = true; if (!conn.connected) painting = false; controls(); showSolved(); },
-  ready: () => redraw(),
+  ready() { if (V.isMine()) redraw(); else { missed = true; showSolved(); } }, // a lesson keeps its own picture
   turn: show,
   askMac(saved) { $('ganForm').hidden = false; $('ganMac').value = saved; $('ganMac').focus(); },
 });

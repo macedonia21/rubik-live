@@ -35,10 +35,12 @@ export class Stopwatch {
   clock(now) { return this.stage === 'running' ? now - this.#since : this.time; }
 }
 
-/** best: the shortest time. five: average of the last five without the best and the worst, as in competitions; null when there are fewer */
+/** Only solves followed by a connected smart cube can be a record: for any other cube there is no evidence */
+export const proven = t => t.by === 'cube' || t.by === 'room';
+/** times: oldest first -> { best: the fastest proven one, five: the average of the last five without the fastest and the slowest }, null when there are too few */
 export function summary(times) {
   const last = times.slice(-5).map(t => t.ms).sort((a, b) => a - b);
-  return { best: times.length ? times.reduce((a, t) => Math.min(a, t.ms), Infinity) : null, five: last.length === 5 ? (last[1] + last[2] + last[3]) / 3 : null };
+  return { best: times.reduce((a, t) => proven(t) && (a === null || t.ms < a) ? t.ms : a, null), five: last.length === 5 ? (last[1] + last[2] + last[3]) / 3 : null };
 }
 
 const OLD = 'rubik3-times'; // from before there were accounts
@@ -58,8 +60,8 @@ export const readTimes = all => Object.entries(all ?? {}).map(([at, t]) => tidy(
 /** One account's times in this browser: [{ ms, at, scramble, by }], oldest first. at: when it was solved, also used as its id.
     by: key (spacebar), cube (smart cube) or room (online race). fresh: 1 until the account has it */
 export class Times {
-  #key; #gone; #memory = null; // memory: used when the browser refuses to keep anything
-  constructor(uid) { this.#key = `${OLD}-${uid}`; this.#gone = `rubik3-gone-${uid}`; }
+  #key; #gone; #turns; #memory = null; // memory: used when the browser refuses to keep anything
+  constructor(uid) { this.#key = `${OLD}-${uid}`; this.#gone = `rubik3-gone-${uid}`; this.#turns = `rubik3-turns-${uid}`; }
   #read() { const m = this.#memory, list = m ? m.list : get(this.#key), gone = m ? m.gone : get(this.#gone); return { list: Array.isArray(list) ? list.filter(t => t?.ms > 0 && t.at > 0) : [], gone: Array.isArray(gone) ? gone : [] }; }
   #write(list, gone) { sorted(list); this.#memory = null; if (!put(this.#key, list) || !put(this.#gone, gone)) this.#memory = { list, gone }; }
   list() { return this.#read().list; }
@@ -81,7 +83,11 @@ export class Times {
     const { list, gone } = this.#read(), fresh = list.filter(t => t.fresh), skip = new Set([...gone, ...fresh.map(t => t.at)]);
     this.#write([...remote.filter(t => !skip.has(t.at)), ...fresh], gone);
   }
-  clear() { this.#memory = null; for (const k of [this.#key, this.#gone]) try { localStorage.removeItem(k); } catch {} }
+  /** Turns of solves (review.js) that the account doesn't have yet: { AT: text }. Only the newest 50 */
+  waiting() { const w = get(this.#turns); return w && typeof w === 'object' ? w : {}; }
+  keepTurns(at, text) { put(this.#turns, Object.fromEntries([...Object.entries(this.waiting()), [at, text]].slice(-50))); }
+  dropTurns(at) { const w = this.waiting(); if (!(at in w)) return; delete w[at]; put(this.#turns, w); }
+  clear() { this.#memory = null; for (const k of [this.#key, this.#gone, this.#turns]) try { localStorage.removeItem(k); } catch {} }
 }
 /** Times kept in this browser before there were accounts */
 export const oldTimes = () => { const l = get(OLD); return Array.isArray(l) ? l.map(tidy).filter(Boolean) : []; };
