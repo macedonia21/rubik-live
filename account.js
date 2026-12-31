@@ -1,6 +1,6 @@
 // The Google account a visitor signs in with, and the times saved to it. Only the race page loads this, and Firebase with it.
 // users/ID = { name, times: { AT: { ms, scramble, by } }, solves: { AT: turns } }. database.rules.json lets only the owner read and write it.
-import { Times, readTimes } from './times.js?v=5';
+import { Times, readTimes } from './times.js?v=6';
 import { config, emulator } from './firebase-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-', KEEP = 'rubik3-account', NEWEST = 1000;

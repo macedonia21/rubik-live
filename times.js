@@ -39,8 +39,11 @@ export class Stopwatch {
 export const proven = t => t.by === 'cube' || t.by === 'room';
 /** times: oldest first -> { best: the fastest proven one, five: the average of the last five without the fastest and the slowest }, null when there are too few */
 export function summary(times) {
-  const last = times.slice(-5).map(t => t.ms).sort((a, b) => a - b);
-  return { best: times.reduce((a, t) => proven(t) && (a === null || t.ms < a) ? t.ms : a, null), five: last.length === 5 ? (last[1] + last[2] + last[3]) / 3 : null };
+  return { best: times.reduce((a, t) => proven(t) && (a === null || t.ms < a) ? t.ms : a, null), five: averageOf5(times.slice(-5)) };
+}
+/** Five times -> their average without the fastest and the slowest, null when there aren't five */
+export function averageOf5(times) {
+  const ms = times.map(t => t.ms).sort((a, b) => a - b); return ms.length === 5 ? (ms[1] + ms[2] + ms[3]) / 3 : null;
 }
 
 const OLD = 'rubik3-times'; // from before there were accounts
@@ -60,8 +63,8 @@ export const readTimes = all => Object.entries(all ?? {}).map(([at, t]) => tidy(
 /** One account's times in this browser: [{ ms, at, scramble, by }], oldest first. at: when it was solved, also used as its id.
     by: key (spacebar), cube (smart cube) or room (online race). fresh: 1 until the account has it */
 export class Times {
-  #key; #gone; #turns; #memory = null; // memory: used when the browser refuses to keep anything
-  constructor(uid) { this.#key = `${OLD}-${uid}`; this.#gone = `rubik3-gone-${uid}`; this.#turns = `rubik3-turns-${uid}`; }
+  #key; #gone; #turns; #parts; #memory = null; // memory: used when the browser refuses to keep anything
+  constructor(uid) { this.#key = `${OLD}-${uid}`; this.#gone = `rubik3-gone-${uid}`; this.#turns = `rubik3-turns-${uid}`; this.#parts = `rubik3-parts-${uid}`; }
   #read() { const m = this.#memory, list = m ? m.list : get(this.#key), gone = m ? m.gone : get(this.#gone); return { list: Array.isArray(list) ? list.filter(t => t?.ms > 0 && t.at > 0) : [], gone: Array.isArray(gone) ? gone : [] }; }
   #write(list, gone) { sorted(list); this.#memory = null; if (!put(this.#key, list) || !put(this.#gone, gone)) this.#memory = { list, gone }; }
   list() { return this.#read().list; }
@@ -87,7 +90,11 @@ export class Times {
   waiting() { const w = get(this.#turns); return w && typeof w === 'object' ? w : {}; }
   keepTurns(at, text) { put(this.#turns, Object.fromEntries([...Object.entries(this.waiting()), [at, text]].slice(-50))); }
   dropTurns(at) { const w = this.waiting(); if (!(at in w)) return; delete w[at]; put(this.#turns, w); }
-  clear() { this.#memory = null; for (const k of [this.#key, this.#gone, this.#turns]) try { localStorage.removeItem(k); } catch {} }
+  /** The time each part of a solve took (progress.js), kept so it is worked out once: { AT: [ms, ms, ms, ms] } */
+  parts() { const p = get(this.#parts); return p && typeof p === 'object' ? p : {}; }
+  /** Takes the place of what was kept */
+  keepParts(parts) { put(this.#parts, parts); }
+  clear() { this.#memory = null; for (const k of [this.#key, this.#gone, this.#turns, this.#parts]) try { localStorage.removeItem(k); } catch {} }
 }
 /** Times kept in this browser before there were accounts */
 export const oldTimes = () => { const l = get(OLD); return Array.isArray(l) ? l.map(tidy).filter(Boolean) : []; };

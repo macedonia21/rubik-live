@@ -35,7 +35,7 @@ h1{margin:0;font-size:18px;font-weight:800;text-align:center;line-height:1.2}
 .clock{margin:0;font-weight:800;font-size:clamp(min(64px,17vw),15vmin,136px);line-height:1;font-variant-numeric:tabular-nums}
 .clock.look{color:var(--yel)}.clock.hold{color:var(--ok)}.clock.hurry{color:var(--bad)}
 /* signed out: only the sign-in button and the cube */
-.outside :is(#look,#who,#smart,#link,#room,#clock,#fix,#turns,#macForm,#rival,.bottom>*){display:none!important}
+.outside :is(#look,#who,#smart,#link,#room,#clock,#fix,#turns,#macForm,#rival,#duel,.bottom>*){display:none!important}
 #login{background:var(--yel);border-color:var(--yel);color:#17191d}
 #who{max-width:12em}#who::before{content:attr(data-letter);flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#17191d;font-size:14px;line-height:24px}#whoName{overflow:hidden;text-overflow:ellipsis}
 #account button,#old button{white-space:normal}.sure{border-color:var(--bad);color:var(--bad)}#account{gap:14px}#account .sub{font-size:13px;text-wrap:wrap}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -53,6 +53,18 @@ dialog h2{margin:0;font-size:18px;padding-right:36px}#old h2{padding:0}form:has(
 #list li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:4px 0;font-variant-numeric:tabular-nums}
 #list b{min-width:5em;font-size:18px}#list .top1{color:var(--yel)}#list time{flex:1;font-size:14px;color:var(--mute)}
 #list button{padding:0 12px;background:none;font-size:14px}#list .sure{border-color:var(--bad);color:var(--bad)}
+/* the chart of the solves; only its inside scrolls, on screens too small for it */
+.tabs{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}.seg{display:flex;flex:none;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0;background:none;padding:0 13px;font-size:14px;font-weight:400;color:var(--mute)}.seg [aria-pressed=true]{background:var(--key);color:var(--ink);font-weight:600;box-shadow:inset 0 -2px var(--acc)}.seg :focus-visible{outline-offset:-3px}
+#times.wide{width:min(900px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+#chart{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;overflow-y:auto;scrollbar-width:thin}#chart h3{display:flex;justify-content:space-between;align-items:baseline;margin:0;font-size:15px;font-weight:600}#chart small{font-size:13px;font-weight:400;color:var(--mute)}
+#chart svg{display:block;width:100%;height:clamp(150px,calc(100dvh - 600px),240px);touch-action:pan-y;cursor:pointer}#chart svg:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}#chart text{fill:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+#chart .grid{stroke:var(--line)}#chart .here{stroke:var(--mute)}#chart path{fill:none;stroke:var(--acc);stroke-width:2.5;stroke-linejoin:round;pointer-events:none}#chart circle{fill:#8d95a1}#chart circle.plain{fill:#22262d;stroke:#8d95a1;stroke-width:1.5}#chart circle.best{fill:var(--yel)}#chart circle.on{stroke:var(--ink);stroke-width:2}
+.key{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--mute)}.key span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#8d95a1}.key .plain::before{background:none;box-shadow:inset 0 0 0 1.5px #8d95a1}.key .best::before{background:var(--yel)}.key .l::before{width:16px;height:2px;border-radius:0;background:var(--acc);vertical-align:4px}.key .b::before{border-radius:2px;background:var(--acc)}.key .m::before{width:2px;height:13px;border-radius:0;background:var(--ink);vertical-align:-2px}
+.read{display:flex;align-items:center;gap:10px;margin-top:8px;min-height:46px;padding:4px 4px 4px 12px;border-radius:10px;background:var(--stage)}.read p{flex:1;font-size:13px;color:var(--mute)}.read b{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}.read button{min-height:38px;padding:0 12px;font-size:13px}
+#chart ul{list-style:none;margin:0;padding:0}#chart li{display:grid;grid-template-columns:3em minmax(0,1fr) 3.4em 3.8em;align-items:center;gap:10px;height:38px;font-size:14px;font-variant-numeric:tabular-nums}#chart li b{font-weight:600}#chart li span{text-align:right}#chart .n{font-weight:600}#chart .ok{color:var(--ok)}#chart .bad{color:var(--bad)}
+#chart li div{position:relative;height:14px}#chart i{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:0 4px 4px 0}#chart u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);box-shadow:0 0 0 2px #22262d}#chart [data-id=slowest]{margin-top:8px;font-size:14px}
+@media (min-width:760px){#chart{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px 28px}#chart svg{height:clamp(110px,calc(100dvh - 330px),260px)}#chart li{height:clamp(34px,calc(25dvh - 60px),52px)}}
+@media (min-width:760px) and (max-height:480px){#times.wide{gap:6px;padding:10px 16px}#chart{gap:6px 28px}}
 /* the review of a solve: the cube stays still, the list and the lesson scroll on their own */
 #reviewBox{width:min(1240px,calc(100vw - 24px));max-width:none;max-height:none;overflow:hidden}#reviewBox:has(.body:not([hidden])){height:min(760px,calc(100dvh - 24px))}
 #reviewBox .head{display:flex;align-items:center;gap:4px 16px;padding-right:36px}#reviewBox h2{padding:0}#reviewBox .head p{flex:1;max-width:none;text-wrap:wrap}
@@ -73,8 +85,8 @@ dialog h2{margin:0;font-size:18px;padding-right:36px}#old h2{padding:0}form:has(
   #reviewBox .body{grid-template:minmax(0,45fr) minmax(0,55fr)/minmax(0,1fr);gap:8px}#reviewBox .player{gap:4px}
   #reviewBox :is(td,.part){font-size:14px}#reviewBox .part{padding:0 2px}#reviewBox .case{padding:4px 6px;font-size:13px}#reviewBox :is(th,td){padding:4px 3px}#reviewBox th{font-size:12px}}
 @media (max-height:480px){#reviewBox{gap:6px;padding:10px}#reviewBox .player{gap:2px}#reviewBox .row button{min-height:38px}}
-#room{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;padding:0 12px 6px;font-size:14px}
-#room button{min-height:36px;padding:0 12px;font-size:14px}#room b{font-size:16px;letter-spacing:.04em}
+:is(#room,#duel){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;padding:0 12px 6px;font-size:14px}
+#duelScore{overflow-wrap:anywhere;text-align:center}:is(#room,#duel) button{min-height:36px;padding:0 12px;font-size:14px}#room b{font-size:16px;letter-spacing:.04em}
 #room p{margin:0;padding:4px 12px;border:1px solid var(--line);border-radius:999px;font-weight:600}#room .ok{border-color:var(--ok);color:var(--ok)}#room .done{border-color:var(--yel);color:var(--yel)}#room #roomNet{border:0;color:var(--bad)}
 #roomForm{justify-content:start}#roomForm hr{flex-basis:100%;border:0;border-top:1px solid var(--line);margin:8px 0}#roomForm #name{font-family:inherit}#code{flex:1;text-transform:uppercase}#code::placeholder{text-transform:none}
 .cubes{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
@@ -89,6 +101,9 @@ form input{min-height:44px;width:240px;max-width:100%;padding:0 12px;border:1px 
 @media(max-width:900px){header :is(a,#smart,#link) span{display:none}#who{max-width:8em}}
 @media(max-width:820px){header{grid-template-columns:auto 1fr;gap:8px}.left{display:contents}h1{grid-area:2/1/3/3;justify-self:start}#look{grid-area:2/1/3/3;justify-self:end}}
 @media(max-width:520px){#rival{position:static;order:-1;align-self:center;flex:none;width:150px;height:min(34%,140px)}:is(.views button,#login){font-size:13px;padding:0 7px}h1{font-size:16px}header #who span{display:none}header :is(a,#who,#smart,#link){padding:0;width:44px}#look{font-size:13px;padding:0 8px}}
+@media(max-width:400px){.bottom{gap:6px}.bottom button:not(.go){min-height:40px;padding:0 9px;font-size:13px}}
+@media(max-width:400px) and (max-height:680px){#duelMean,#duel:not([hidden])~main #turns:not([hidden])~#sub{display:none}}
+@media(max-width:400px) and (max-height:600px){.go{min-height:44px;font-size:16px}.say{font-size:16px}.bottom{padding:4px 8px 8px}}
 @media(max-width:350px){.right{flex-wrap:wrap}h1{font-size:14px}}
 </style>
 </head>
@@ -111,6 +126,9 @@ form input{min-height:44px;width:240px;max-width:100%;padding:0 12px;border:1px 
   <b id="roomCode"></b><b id="score" role="status" hidden></b><button id="copy">Chép link</button><button id="leave">Rời phòng</button>
   <p id="me"></p><p id="them" role="status"></p><p id="roomNet" role="status" hidden></p>
 </section>
+<section id="duel" aria-label="Đấu tập" hidden>
+  <b id="duelScore" role="status"></b><span id="duelMean"></span><button id="duelEnd">Thôi đấu</button>
+</section>
 <main class="top">
   <p class="say" id="say" role="status">Đang tải…</p>
   <p class="clock" id="clock" hidden></p>
@@ -132,6 +150,8 @@ form input{min-height:44px;width:240px;max-width:100%;padding:0 12px;border:1px 
   <button id="review" hidden aria-haspopup="dialog">Xem lại</button>
   <button id="stats" hidden aria-haspopup="dialog"></button>
   <button id="drop" hidden>Xoá lần này</button>
+  <button id="reviewBot" hidden aria-haspopup="dialog">Xem cái bóng giải</button>
+  <button id="duelStart" hidden title="Đấu với cái bóng của chính bạn: cùng công thức xáo trộn, nhanh bằng trung bình của bạn">Đấu tập</button>
   <button id="online" hidden>Đấu online</button>
   <button id="plain" hidden>Bấm giờ bằng phím cách</button>
   <button id="all" hidden>Hiện mọi thiết bị</button>
@@ -141,8 +161,28 @@ form input{min-height:44px;width:240px;max-width:100%;padding:0 12px;border:1px 
 </div>
 <dialog id="times" aria-labelledby="timesTitle">
   <h2 id="timesTitle">Thành tích của bạn</h2>
+  <div class="tabs"><div class="seg"><button id="asList" aria-pressed="true">Danh sách</button><button id="asChart" aria-pressed="false">Biểu đồ</button></div>
+    <div class="seg" id="range" hidden><button data-n="20">20 lần</button><button data-n="50">50 lần</button><button data-n="0">Tất cả</button></div></div>
   <p class="sub" id="timesSub"></p>
   <ol id="list"></ol>
+  <div id="chart" hidden>
+    <p class="sub" data-id="few">Cần ít nhất 2 lần giải để vẽ biểu đồ.</p>
+    <section data-id="solves">
+      <h3>Thời gian mỗi lần giải <small data-id="unit"></small></h3>
+      <svg data-id="plot" role="img" tabindex="0"></svg>
+      <p class="key"><span class="c">Khối thông minh</span><span class="c plain">Khối thường</span><span class="l">Trung bình 5</span><span class="c best">Kỷ lục</span></p>
+      <div class="read"><p role="status"><b data-id="time"></b> <span data-id="about"></span></p><button data-id="open">Xem lại</button></div>
+    </section>
+    <section>
+      <h3>Từng phần <small>giây, trung bình</small></h3>
+      <div data-id="bars">
+        <ul data-id="rows"><li><b>Cross</b><div><i></i><u></u></div><span class="n"></span><span class="d"></span></li><li><b>F2L</b><div><i></i><u></u></div><span class="n"></span><span class="d"></span></li><li><b>OLL</b><div><i></i><u></u></div><span class="n"></span><span class="d"></span></li><li><b>PLL</b><div><i></i><u></u></div><span class="n"></span><span class="d"></span></li></ul>
+        <p class="key"><span class="b" data-id="newer"></span><span class="m" data-id="older"></span></p>
+        <p data-id="slowest"></p>
+      </div>
+      <p class="sub" data-id="noBars" role="status"></p>
+    </section>
+  </div>
   <form method="dialog"><button class="x" aria-label="Đóng" title="Đóng">✕</button></form>
 </dialog>
 <dialog id="reviewBox" aria-labelledby="reviewTitle">
@@ -195,6 +235,6 @@ form input{min-height:44px;width:240px;max-width:100%;padding:0 12px;border:1px 
   <form method="dialog"><button class="go" value="move">Chuyển vào tài khoản</button><button value="leave">Để lại đây</button></form>
 </dialog>
 <script src="three.min.js"></script>
-<script type="module" src="race-page.js?v=25"></script>
+<script type="module" src="race-page.js?v=28"></script>
 </body>
 </html>

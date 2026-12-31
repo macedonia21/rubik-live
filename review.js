@@ -27,16 +27,18 @@ export const f2l = (l, slot = 0) => {
   return least(AUF.map(u => { const t = turned(h, u); return SLOTS[0].map(home => String.fromCharCode(65 + t.indexOf(home))).join(''); }));
 };
 
-/** scramble: as shown, "R U2 ...". turns: [[milliseconds since the start, turn in the page's faces]].
+/** bottom: the face the solver starts from, when known; otherwise it is worked out.
+    scramble: as shown, "R U2 ...". turns: [[milliseconds since the start, turn in the page's faces]].
     -> { bottom, start, parts: [{ name, case, skipped, ms, think, turns, layouts }] }, or null when the turns don't solve the scramble.
     think: the pause before the part's first turn. turns: quarter turns of one face joined. layouts: the cube before the part and after each turn */
-export function review(scramble, turns) {
+export function review(scramble, turns, bottom) {
   const start = scramble.trim().split(/\s+/).map(flip).reduce(move, SOLVED), all = [start];
   for (const [, m] of turns) all.push(move(all.at(-1), m));
   if (!turns.length || !right(all.at(-1), PLACES.map((_, i) => i))) return null;
   const first = (from, f) => { for (let i = from; i < all.length; i++) if (f(i)) return i; return all.length - 1; };
   let best = null;
   for (const { to, down } of HOLDS) {
+    if (bottom && down !== bottom) continue;
     const l = all.map(a => held(a, to)), cross = i => right(l[i], DOWN_EDGES), slots = i => SLOTS.flatMap((s, k) => right(l[i], s) ? [k] : []);
     const c = first(0, cross), two = first(c, i => right(l[i], LOW));
     if (!best || two < best.two || two === best.two && c < best.c) best = { down, l, cross, slots, c, two };

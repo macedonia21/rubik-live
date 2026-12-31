@@ -21,9 +21,9 @@ export class ReviewView {
     box.addEventListener('close', () => this.#stop());
   }
   /** Opens the window with a message, for example while the turns are loading */
-  wait(text) { this.#stop(); this.#review = null; this.#id('text').textContent = text; this.#id('body').hidden = true; if (!this.#box.open) this.#box.showModal(); }
-  show(review, ms) {
-    this.#stop(); this.#review = review;
+  wait(text) { this.#stop(); this.#box.querySelector('h2').textContent = 'Xem lại ván giải'; this.#review = null; this.#id('text').textContent = text; this.#id('body').hidden = true; if (!this.#box.open) this.#box.showModal(); }
+  show(review, ms, title = 'Xem lại ván giải') {
+    this.#stop(); this.#box.querySelector('h2').textContent = title; this.#review = review;
     const { parts } = review, count = parts.reduce((a, p) => a + p.turns.length, 0), slowest = parts.filter(p => !p.skipped).reduce((a, p) => p.ms > a.ms ? p : a);
     this.#id('text').textContent = `${clockText(ms)} · ${count} nước xoay. Bấm một phần rồi bấm Phát để xem lại.`;
     this.#rows = parts.map((p, i) => {

@@ -1,17 +1,20 @@
 // The race page, for signed-in visitors (account.js). Alone, any cube: scramble it as shown and time it with the spacebar.
 // A smart cube: the page also checks the scramble, gives time to look, and starts and stops the clock itself.
 // In an online room (room.js) two players with smart cubes get the same scramble and the same countdown.
-import { Account, cleanName, inApp } from './account.js?v=4';
+import { Account, cleanName, inApp } from './account.js?v=5';
 import { CubeConnection } from './cube-connection.js?v=3';
 import { SOLVED, move } from './cube-model.js';
 import { CubeView } from './cube-view.js?v=3';
 import { keepCube } from './keep-cube.js';
 import { macHelp } from './mac-help.js?v=3';
-import { packTurns, review, unpackTurns } from './review.js?v=3';
-import { ReviewView } from './review-view.js?v=3';
+import { partTimes } from './progress.js?v=1';
+import { ProgressView } from './progress-view.js?v=1';
+import { packTurns, review, unpackTurns } from './review.js?v=4';
+import { ReviewView } from './review-view.js?v=4';
 import { INSPECTION, Race, addTurn, clockText, flip } from './race.js?v=6';
 import { GAVE_UP, Room, outcome, readCode, scrambled } from './room.js?v=7';
-import { Stopwatch, dropOldTimes, oldTimes, proven, summary } from './times.js?v=5';
+import { form, pace, prepare, rhythm, solve } from './shadow.js?v=1';
+import { Stopwatch, dropOldTimes, oldTimes, proven, summary } from './times.js?v=6';
 
 const $ = id => document.getElementById(id), now = () => performance.now();
 let race = null, scramble = '', said = ['off', ''], askingMac = false, view = null;
@@ -61,7 +64,7 @@ const make = () => new Promise((done, failed) => { maker.onmessage = e => done(e
 let ahead = make();
 async function newRace() {
   if (room) { room.next(await ahead); ahead = make(); ahead.catch(() => {}); return; }
-  race = null; latest = null; watch = newWatch(); render();
+  race = null; latest = null; watch = newWatch(); if (duel) { clearTimeout(duel.timer); duel.bot = null; } render();
   let mine; try { mine = await ahead; } catch { said = ['bad', 'Không tạo được công thức xáo trộn. Hãy tải lại trang.']; render(); return; }
   if (room) return; // joined a room meanwhile: its race has begun. This scramble stays for later
   scramble = mine; ahead = make(); ahead.catch(() => {});
@@ -69,10 +72,54 @@ async function newRace() {
 }
 function restart() {
   race = new Race(scramble, !plain && conn.tracker ? conn.layout : SOLVED);
+  if (duel && !room) newBot(); view?.hold('U');
   if (plain && !room) view?.show(race.guide.turns.reduce(move, SOLVED)); // what the cube should look like once scrambled
   render();
 }
 function usePlain() { plain = true; askingMac = false; said = ['off', '']; watch = newWatch(); if (race?.stage === 'finished') newRace(); else if (race) restart(); else render(); }
+
+/* ---------- The player's shadow: an opponent at the player's own pace, for one player with any cube ---------- */
+const SHADOW = 'Cái bóng của tôi';
+let duel = null, noDuel = false; // duel: { won, lost, bot, timer }. bot: { turns, names, time, n, mean, i: turns done, layout, began }. noDuel: asked for, but there are no solves yet
+/** The shadow's solve of this scramble. Its clock starts together with the player's */
+function newBot() {
+  clearTimeout(duel.timer); duel.bot = null;
+  const f = form(loadTimes()), parts = f && solve(scramble); if (!parts) return;
+  const kept = account.times.parts(), turns = pace(parts, f, rhythm(Object.keys(kept).sort().map(at => kept[at])));
+  duel.bot = { ...f, turns, time: turns.at(-1)[0], names: parts.flatMap(p => p.turns.map(() => p.name)), i: 0, layout: scrambled(scramble), began: null };
+}
+const isOver = () => race?.stage === 'finished' || watch.stage === 'stopped';
+const fresh = () => { if (race && !isOver()) restart(); else if (race) newRace(); else render(); }; // without a race its scramble is still on the way
+function startDuel() {
+  noDuel = !form(loadTimes()); if (noDuel) { render(); return; }
+  prepare(); duel = { won: 0, lost: 0, bot: null, timer: 0 }; const mine = duel; fresh();
+  // Its rhythm gets better when the parts of older solves are known
+  partsOf(loadTimes()).then(() => { if (duel === mine && duel.bot?.began === null) { newBot(); render(); } });
+}
+function endDuel() { clearTimeout(duel.timer); duel = null; fresh(); }
+const clockRuns = () => timing() ? watch.stage === 'running' : race?.stage === 'solving';
+/** Plays the shadow's turns up to now; goes on when the player is done first */
+function runBot() {
+  const bot = duel?.bot; if (!bot || room) return;
+  clearTimeout(duel.timer);
+  if (bot.began === null) {
+    if (!clockRuns()) return;
+    const t = now(); bot.began = t - (timing() ? watch.clock(t) : race.clock(t)); bot.big = plain; // the page can't see a normal cube, so the big one plays the shadow
+    if (!plain && !rivalView) try { rivalView = new CubeView($('rivalCube')); } catch { $('rival').dataset.broken = 1; }
+    const v = bot.big ? view : rivalView; v?.hold('D'); if (!bot.big) { v?.home(); v?.show(bot.layout); showRival(); }
+  }
+  const t = now() - bot.began, name = bot.names[bot.i - 1], moves = [];
+  while (bot.i < bot.turns.length && bot.turns[bot.i][0] <= t) { const m = bot.turns[bot.i++][1]; moves.push(m); bot.layout = move(bot.layout, m); }
+  if (moves.length) (bot.big ? view : rivalView)?.show(bot.layout, moves);
+  const done = bot.i === bot.turns.length; if (!done) duel.timer = setTimeout(runBot, 40);
+  if (moves.length && (done || bot.names[bot.i - 1] !== name) && clockRuns()) put('sub', botText());
+}
+const botText = () => { const { i, turns, time, names } = duel.bot; return `${SHADOW} ` + (i === turns.length ? `đã giải xong: ${clockText(time)}` : `đang giải ${names[Math.max(0, i - 1)]}`); };
+function renderDuel() {
+  $('duel').hidden = !duel || !!room; if ($('duel').hidden) return;
+  put('duelScore', `${account.name} ${duel.won} – ${duel.lost} ${SHADOW}`);
+  put('duelMean', duel.bot ? `Trung bình ${duel.bot.n} lần gần nhất: ${clockText(duel.bot.mean)}` : null);
+}
 
 /* ---------- The online room ---------- */
 let game = 0; // the game number `race` belongs to
@@ -100,12 +147,13 @@ let calling = false;
 // The opponent's cube, small, turn by turn as they come in
 let rivalView = null, rival = { key: '', count: 0, layout: SOLVED };
 function showRival() {
+  if (duel && !room) { const { bot } = duel; $('rival').hidden = !bot || bot.began === null || bot.big || !!$('rival').dataset.broken; put('rivalName', SHADOW); rival.key = ''; return; }
   const p = room?.theirs, on = !!p && room.game.startAt != null && !$('rival').dataset.broken;
   $('rival').hidden = !on; if (!on) { rival.key = ''; return; }
   if (!rivalView) try { rivalView = new CubeView($('rivalCube')); } catch { $('rival').dataset.broken = 1; $('rival').hidden = true; return; }
   put('rivalName', p.name);
   const key = `${room.code}/${room.game.n}/${p.uid}`;
-  if (rival.key !== key || p.turns.length < rival.count) { rival = { key, count: 0, layout: scrambled(room.game.scramble) }; rivalView.home(); rivalView.show(rival.layout); }
+  if (rival.key !== key || p.turns.length < rival.count) { rival = { key, count: 0, layout: scrambled(room.game.scramble) }; rivalView.hold('U'); rivalView.home(); rivalView.show(rival.layout); }
   const more = p.turns.slice(rival.count).map(t => t.m); if (!more.length) return;
   rival.layout = more.reduce(move, rival.layout); rival.count = p.turns.length; rivalView.show(rival.layout, more);
 }
@@ -116,7 +164,7 @@ const enter = async open => {
   entering = true; roomError(''); render();
   try {
     room = await open({ change() { if (room) { follow(); render(); } }, lost(self) { room = null; leftRoom(self ? 'Phòng này vừa được mở ở một cửa sổ khác bằng tài khoản của bạn.' : 'Chỗ của bạn trong phòng đã có người khác.'); } });
-    plain = false; game = 0; latest = null; watch = newWatch(); history.replaceState(null, '', room.link); $('rooms').close(); inRoom(room.code); follow();
+    clearTimeout(duel?.timer); duel = null; plain = false; game = 0; latest = null; watch = newWatch(); history.replaceState(null, '', room.link); $('rooms').close(); inRoom(room.code); follow();
   } catch (e) {
     console.warn(e);
     roomError({ missing: 'Không có phòng này. Hãy kiểm tra lại mã phòng.', full: 'Phòng đã đủ hai người. Nếu bạn vừa đóng trang, hãy chờ một phút rồi thử lại.' }[e.code] ?? 'Không vào được phòng. Hãy kiểm tra mạng rồi thử lại.');
@@ -159,15 +207,21 @@ function keep(ms) {
   if (!account.times) return; // signed out in another tab during the solve
   const best = summary(loadTimes()).best;
   latest = { ms: Math.max(1, Math.floor(ms)), at: Date.now(), scramble, by: room ? 'room' : timing() ? 'key' : 'cube' };
-  account.times.add(latest); latest.record = proven(latest) && best != null && latest.ms < best;
-  if (latest.by !== 'key' && race.turns.length) { latest.code = ` (Mã: ${conn.device?.name?.slice(0, 5) ?? '?'}-${race.unknown}-${race.turns.length})`; latest.turns = race.turns.map(([ms, m]) => [Math.round(ms), m]); const text = review(scramble, race.turns) && packTurns(race.turns); if (text) account.times.keepTurns(latest.at, text); }
+  account.times.add(latest); latest.record = proven(latest) && best != null && latest.ms < best; noDuel = false;
+  if (duel?.bot && !room) { latest.duel = { won: latest.ms < duel.bot.time, by: Math.abs(latest.ms - duel.bot.time) }; if (latest.duel.by) duel[latest.duel.won ? 'won' : 'lost']++; }
+  if (latest.by !== 'key' && race.turns.length) { latest.code = ` (Mã: ${conn.device?.name?.slice(0, 5) ?? '?'}-${race.unknown}-${race.turns.length})`; latest.turns = race.turns.map(([ms, m]) => [Math.round(ms), m]); const r = review(scramble, race.turns), text = r && packTurns(race.turns); if (text) { account.times.keepTurns(latest.at, text); account.times.keepParts({ ...account.times.parts(), [latest.at]: partTimes(r.parts) }); } }
   account.send();
 }
-function forget(at) { account.times.remove(at); account.times.dropTurns(at); if (latest?.at === at) latest = null; account.send(); render(); }
+function forget(at) {
+  if (latest?.at === at && latest.duel?.by && duel) duel[latest.duel.won ? 'won' : 'lost']--;
+  const { [at]: gone, ...parts } = account.times.parts(); account.times.keepParts(parts);
+  account.times.remove(at); account.times.dropTurns(at); if (latest?.at === at) latest = null; account.send(); render();
+}
 function resultText() {
   if (!latest) return 'Đã xoá lần này.';
   const { five } = summary(loadTimes());
-  return [five && `Trung bình 5 lần gần nhất: ${clockText(five)}`, latest && !proven(latest) && 'Không tính kỷ lục vì chưa kết nối khối thông minh'].filter(Boolean).join(' · ') || null;
+  const { duel: d } = latest;
+  return [d?.by && `${d.won ? 'Nhanh' : 'Chậm'} hơn cái bóng ${clockText(d.by)} giây`, five && `Trung bình 5 lần gần nhất: ${clockText(five)}`, latest && !proven(latest) && 'Không tính kỷ lục vì chưa kết nối khối thông minh'].filter(Boolean).join(' · ') || null;
 }
 // The review of a solve: the one just finished, or an older one whose turns the account has
 const REVIEWS = Date.UTC(2026, 11, 30, 16); // no turns were saved before this
@@ -183,6 +237,7 @@ async function reviewOld(t) {
   if (mine !== asked || !$('reviewBox').open) return;
   if (text) showReview(t.scramble, unpackTurns(text), t.ms); else reviewer.wait(failed ? 'Không tải được các nước xoay. Hãy kiểm tra mạng rồi thử lại.' : 'Các nước xoay của ván này không được lưu, nên không xem lại được.');
 }
+const reviewable = t => !!t.scramble && ['cube', 'room'].includes(t.by) && t.at >= REVIEWS;
 let shownTimes = '';
 const timesKey = () => loadTimes().map(t => t.at).join();
 function showTimes() {
@@ -198,10 +253,40 @@ function showTimes() {
       forget(t.at); showTimes();
     };
     li.append(ms, at);
-    if (t.scramble && ['cube', 'room'].includes(t.by) && t.at >= REVIEWS) li.append(Object.assign(document.createElement('button'), { textContent: 'Xem lại', onclick: () => reviewOld(t) }));
+    if (reviewable(t)) li.append(Object.assign(document.createElement('button'), { textContent: 'Xem lại', onclick: () => reviewOld(t) }));
     li.append(x); return li;
   }));
+  if (!$('chart').hidden) showChart();
 }
+const progress = new ProgressView($('chart'), $('range'), { review: reviewOld, reviewable });
+function showView(chart) {
+  $('chart').hidden = $('range').hidden = !chart; $('list').hidden = $('timesSub').hidden = chart; $('times').classList.toggle('wide', chart);
+  $('asList').setAttribute('aria-pressed', !chart); $('asChart').setAttribute('aria-pressed', chart); if (chart) showChart();
+}
+let working = 0; // only the newest count matters
+const without = new Set(); // solves whose turns nobody saved
+/** The chart, and then the parts of the newest 100 solves with a smart cube: from this browser, or worked out from the saved turns */
+async function showChart() {
+  const mine = ++working, list = loadTimes(); progress.show(list, summary(list).best); progress.setParts(null);
+  const { parts, failed } = await partsOf(list); if (mine === working) progress.setParts(parts, failed ? 'Không tải được một số ván giải. Hãy kiểm tra mạng rồi mở lại.' : '');
+}
+/** -> { parts: { AT: [ms, ms, ms, ms] }, failed: true when some could not be loaded } */
+async function partsOf(list) {
+  const { times } = account, kept = times?.parts() ?? {}, parts = {}, wanted = list.filter(reviewable).slice(-100), missing = [];
+  for (const t of wanted) if (kept[t.at]) parts[t.at] = kept[t.at]; else if (!without.has(t.at)) missing.push(t);
+  let failed = false; if (!missing.length) { times?.keepParts(parts); return { parts, failed }; }
+  const late = new Promise((_, no) => setTimeout(no, 10000, new Error('slow'))); late.catch(() => {});
+  const texts = await Promise.all(missing.map(t => Promise.race([account.turns(t.at), late]).catch(e => { if (!failed) console.warn(e); failed = true; })));
+  for (const [i, t] of missing.entries()) {
+    if (times !== account.times) return { parts: {}, failed };
+    if (texts[i] === null) without.add(t.at); if (!texts[i]) continue;
+    const r = review(t.scramble, unpackTurns(texts[i])); if (r) parts[t.at] = partTimes(r.parts); else without.add(t.at);
+    if (i % 5 === 4) await new Promise(r => setTimeout(r)); // lets the page answer in between
+  }
+  if (times === account.times) times.keepParts({ ...times.parts(), ...parts });
+  return { parts, failed };
+}
+$('asList').onclick = () => showView(false); $('asChart').onclick = () => showView(true);
 
 /* ---------- The account ---------- */
 const PROBLEM = {
@@ -215,7 +300,7 @@ const APP = 'Bạn đang mở trang bên trong một ứng dụng, nơi Google c
 let signProblem = '', greeted = null, invited = new URLSearchParams(location.search).get('room');
 function accountChanged() {
   if (!account.uid && greeted) { // signed out, here or in another tab
-    greeted = null; for (const d of document.querySelectorAll('dialog[open]')) d.close();
+    greeted = null; clearTimeout(duel?.timer); duel = null; for (const d of document.querySelectorAll('dialog[open]')) d.close();
     if (room) { room.leave(); room = null; leftRoom(); }
     if (conn.connected) conn.disconnect(); usePlain(); latest = null;
   }
@@ -337,12 +422,19 @@ function render() {
   renderRoom(); $('online').hidden = !!room || running || looking || over || entering || watch.stage === 'holding' || askingMac || conn.busy;
   for (const id of ['create', 'join']) $(id).disabled = entering;
   $('macForm').hidden = !askingMac; if (askingMac) show.main = null;
+  if (noDuel && !running && !looking && !over) show.sub = 'Hãy giải ít nhất một lần trước. Cái bóng giải nhanh bằng trung bình của bạn, nên cần biết bạn giải mất bao lâu.';
+  if (duel?.bot && !room) {
+    if (clockRuns() && (byHand || conn.connected)) show.sub = botText();
+    if (over && latest?.duel) { const { won, by } = latest.duel; say((latest.record ? 'Kỷ lục mới! ' : '') + (won ? 'Bạn thắng!' : by ? 'Cái bóng của tôi thắng.' : 'Hoà!'), won || latest.record ? 'ok' : ''); }
+  }
   put('fix', show.fix); put('sub', show.sub); put('main', show.main);
   $('all').hidden = conn.connected || conn.busy || over || running || looking || byHand && !said[1];
   $('smart').hidden = !show.smart; $('plain').hidden = !show.plain; $('drop').hidden = !over || !latest || !!room;
   if (running || stage === 'countdown') for (const id of ['account', 'times', 'reviewBox', 'eraseBox']) if ($(id).open) $(id).close(); // the other player may start the game
+  $('duelStart').hidden = !!room || !!duel || running || looking || over || entering || watch.stage === 'holding' || askingMac || conn.busy; $('duelEnd').hidden = running || looking;
+  if (duel) $('online').hidden = true; $('reviewBot').hidden = !over || !latest?.duel; renderDuel(); runBot();
   $('review').hidden = !over || !latest?.turns;
-  put('stats', over && loadTimes().length ? 'Thành tích' : null);
+  put('stats', over && !duel && loadTimes().length ? 'Thành tích' : null);
   if (view) $('views').hidden = byHand && running; // a tap anywhere stops the clock then
   document.body.classList.toggle('timing', byHand && running); $('main').classList.toggle('hold', [HOLD, LOOK].includes(show.main));
   $('look').hidden = !!room || running || looking || watch.stage === 'holding'; $('look').textContent = `Quan sát 15 giây: ${look ? 'bật' : 'tắt'}`; $('look').setAttribute('aria-pressed', look);
@@ -414,6 +506,8 @@ addEventListener('pointercancel', letGo);
 $('main').oncontextmenu = e => { if (timing() || armed) e.preventDefault(); };
 
 $('review').onclick = () => { asked++; showReview(latest.scramble, latest.turns, latest.ms, latest.code); };
+$('reviewBot').onclick = () => { asked++; const { turns, time } = duel.bot; reviewer.show(review(latest.scramble, turns, 'D'), time, 'Cái bóng của tôi đã giải thế này'); };
+$('duelStart').onclick = startDuel; $('duelEnd').onclick = endDuel;
 $('stats').onclick = () => { showTimes(); $('times').showModal(); };
 $('drop').onclick = () => forget(latest.at);
 $('smart').onclick = () => conn.connect();
@@ -432,7 +526,7 @@ macHelp(document.querySelector('label[for=mac]'));
 $('macForm').onsubmit = e => { e.preventDefault(); conn.giveMac($('mac').value); };
 $('sync').onclick = () => { conn.sync(SOLVED); view?.show(conn.layout); restart(); };
 $('skip').onclick = newRace;
-$('quit').onclick = () => { if (timing()) watch = newWatch(); else { race.giveUp(now()); room?.finish(GAVE_UP); } render(); };
+$('quit').onclick = () => { if (timing()) { watch = newWatch(); if (duel) restart(); } else { race.giveUp(now()); room?.finish(GAVE_UP); } render(); };
 
 $('online').onclick = () => askRoom();
 $('create').onclick = () => {
